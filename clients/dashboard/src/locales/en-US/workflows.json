@@ -71,6 +71,7 @@
   "productScope": "My latest 100 records",
   "productPick": "Select an option",
   "productNoPath": "No eligible approval path is active. Contact your unit administrator.",
+  "amountPrecision": "Enter a decimal amount with up to three decimal places.",
   "productAmount": "Amount",
   "productCurrency": "Currency code",
   "productReason": "Give a reason to reject or return a purchase.",

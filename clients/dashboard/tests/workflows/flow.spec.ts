@@ -22,7 +22,11 @@ for (const [language, title] of [["ar-OM", "موافقات الشراء"], ["en-
     await expect(page.locator("html")).toHaveAttribute("dir", language === "ar-OM" ? "rtl" : "ltr");
     expect(await page.locator("html").evaluate(el => el.classList.contains("dark"))).toBe(theme === "dark");
     await page.locator("input[name=subject]").fill("PO-142 ورق");
-    await page.locator("input[name=amount]").fill("12.750");
+    const amount = page.locator("input[name=amount]");
+    await amount.fill("12.7500");
+    expect(await amount.evaluate(el => (el as HTMLInputElement).validity.customError)).toBeTruthy();
+    await amount.fill("12.750");
+    expect(await amount.evaluate(el => (el as HTMLInputElement).validity.valid)).toBeTruthy();
     await page.locator("input[name=currency]").fill("OMR");
     await page.locator("input[name=due]").fill("2031-04-03");
     await expect(page.locator('option[value="blocked"]')).toHaveCount(0);

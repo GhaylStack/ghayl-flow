@@ -67,7 +67,7 @@ public sealed partial class WorkflowTests
         using var first = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
         using var second = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
         var path = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Pool",
-            true, [new("Review", "Unit", unit)]));
+            true, [new("Review", "Unit", unit, "مراجعة")]));
         await PostAsync(admin, "definitions/activate", new { id = path });
         var id = await DraftAsync(admin, path);
         (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
@@ -111,7 +111,7 @@ public sealed partial class WorkflowTests
         using var first = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
         using var second = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
         var path = new SaveWorkflowVersionCommand(null, unit, "Review", true,
-            [new("Manager", "User", a), new("Finance", "User", b)]);
+            [new("Manager", "User", a, "المدير"), new("Finance", "User", b, "المالية")]);
         (await admin.PostAsJsonAsync($"{Base}/definitions", path)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         await ScopeAsync(admin, unit, b, P.Approve);
         var version = await PostAsync(admin, "definitions", path);
@@ -127,6 +127,10 @@ public sealed partial class WorkflowTests
         (await ActAsync(admin, id, 5, "Submit")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var revise = new ActOnWorkflowCommand(id, 5, "Revise", null, null, new("Recycled paper", 12.751m, "OMR", command.Due));
         (await second.PostAsJsonAsync($"{Base}/requests/act", revise)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await admin.PostAsJsonAsync($"{Base}/requests/act", revise with
+        {
+            Correction = new PurchaseValues("Paper", 12.7500m, "OMR", command.Due)
+        })).StatusCode.ShouldBeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
         await PostAsync(admin, "requests/act", revise);
         (await PostAsync(admin, "flow", command)).ShouldBe(id);
         (await admin.PostAsJsonAsync($"{Base}/flow", command with { Amount = 12.751m })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -155,7 +159,7 @@ public sealed partial class WorkflowTests
         }
         using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
         var version = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Deadlines", true,
-            [new("Manager", "User", a, EscalationId: b)]));
+            [new("Manager", "User", a, "المدير", EscalationId: b)]));
         await PostAsync(admin, "definitions/activate", new { id = version });
         var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(version, Guid.NewGuid(), "Paper", 12.750m,
             "OMR", new DateOnly(2020, 1, 1)));
@@ -186,9 +190,9 @@ public sealed partial class WorkflowTests
         var unit = await NewUnitAsync(admin);
         var (other, _) = await _scenario.CreateUserAsync(admin, P.Approve);
         await ScopeAsync(admin, unit, other, P.Approve);
-        var stage = new ApprovalStep("Finance", "User", secondSeat ? other : actor, CoReviewerId: secondSeat ? actor : null);
+        var stage = new ApprovalStep("Finance", "User", secondSeat ? other : actor, "المالية", CoReviewerId: secondSeat ? actor : null);
         var version = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Review", true,
-            [new("Manager", "User", other), stage]));
+            [new("Manager", "User", other, "المدير"), stage]));
         await PostAsync(admin, "definitions/activate", new { id = version });
         var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(version, Guid.NewGuid(), "Paper", 12.750m,
             "OMR", new DateOnly(2031, 1, 1)));
@@ -211,7 +215,7 @@ public sealed partial class WorkflowTests
         using var from = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
         using var to = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
         var path = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Pool",
-            true, [new("Review", "Unit", unit)]));
+            true, [new("Review", "Unit", unit, "مراجعة")]));
         await PostAsync(admin, "definitions/activate", new { id = path });
         var id = await DraftAsync(admin, path);
         var end = DateTimeOffset.UtcNow.AddMinutes(3);

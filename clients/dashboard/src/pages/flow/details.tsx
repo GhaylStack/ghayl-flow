@@ -12,6 +12,16 @@ export type Purchase = {
   amount: number; currency: string; due: string;
 };
 
+export function PurchaseAmount({ initial }: { initial?: number }) {
+  const { t } = useTranslation("workflows");
+  return <label>{t("productAmount")}<Input name="amount" dir="ltr" type="number" min="0.001"
+    max="999999999999.999" step="0.001" required defaultValue={initial}
+    onInput={event => {
+      const field = event.currentTarget;
+      field.setCustomValidity(/[eE]|\.\d{4}/.test(field.value) ? t("amountPrecision") : "");
+    }} /></label>;
+}
+
 export function FlowSummary({ row, timeZone }: { row: Purchase; timeZone?: string | null }) {
   const { t } = useTranslation("workflows");
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: timeZone || "Asia/Muscat" }).format(new Date());
@@ -42,7 +52,7 @@ export function FlowDetails({ id, canNotify, revision, escalation, canRevise, ti
         correction: { subject: data.get("subject"), amount: Number(data.get("amount")), currency: data.get("currency"), due: data.get("due") } } });
     }}>
       <label>{t("subject")}<Input dir="auto" required name="subject" maxLength={240} defaultValue={row.request.subject} /></label>
-      <label>{t("productAmount")}<Input dir="ltr" required name="amount" type="number" min="0.001" max="999999999999.999" step="0.001" defaultValue={row.amount} /></label>
+      <PurchaseAmount initial={row.amount} />
       <label>{t("productCurrency")}<Input dir="ltr" required name="currency" pattern="[A-Z]{3}" maxLength={3} defaultValue={row.currency} /></label>
       <label>{t("productDue")}<Input required name="due" type="date" defaultValue={row.due} /></label>
       <Button disabled={write.isPending}>{t("Revise")}</Button>

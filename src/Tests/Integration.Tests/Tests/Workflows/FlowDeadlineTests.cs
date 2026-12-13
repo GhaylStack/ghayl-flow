@@ -4,6 +4,7 @@ using GhaylFlow.Framework.Eventing.Abstractions;
 using GhaylFlow.Framework.Eventing.Outbox;
 using GhaylFlow.Framework.Eventing.Persistence;
 using GhaylFlow.Framework.Shared.Multitenancy;
+using GhaylFlow.Modules.Notifications.Data;
 using GhaylFlow.Modules.Workflows.Contracts.Events;
 using GhaylFlow.Modules.Workflows.Contracts.v1;
 using GhaylFlow.Modules.Workflows.Features;
@@ -45,7 +46,7 @@ public sealed partial class WorkflowTests
         }
         using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
         var version = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Spring", true,
-            [new("Manager", "User", a, EscalationId: b, TimeZone: "America/New_York")]));
+            [new("Manager", "User", a, "المدير", EscalationId: b, TimeZone: "America/New_York")]));
         await PostAsync(admin, "definitions/activate", new { id = version });
         var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(version, Guid.NewGuid(), "Paper", 12.750m,
             "OMR", new DateOnly(2031, 3, 9)));
@@ -88,6 +89,18 @@ public sealed partial class WorkflowTests
         (await Notices()).Single(e => e.Action == "Escalate").RecipientId.ShouldBe(b);
         (await ActAsync(reviewer, id, 5, "Approve")).EnsureSuccessStatusCode();
         var count = (await Notices()).Length;
+        using (var delivery = factory.Services.CreateScope())
+        {
+            var services = delivery.ServiceProvider;
+            services.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = new MultiTenantContext<AppTenantInfo>(tenant);
+            var handler = services.GetRequiredService<IIntegrationEventHandler<WorkflowNotificationEvent>>();
+            foreach (var queued in await Notices())
+            {
+                var stale = queued with { Id = Guid.CreateVersion7() };
+                await handler.HandleAsync(stale);
+                (await services.GetRequiredService<NotificationsDbContext>().Notifications.AnyAsync(n => n.Id == stale.Id)).ShouldBeFalse();
+            }
+        }
         await Scan(next.AddDays(1));
         (await Notices()).Length.ShouldBe(count);
         (await DetailsAsync(admin, id)).Request.Revision.ShouldBe(6);

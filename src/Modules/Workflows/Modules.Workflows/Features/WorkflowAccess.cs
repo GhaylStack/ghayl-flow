@@ -42,7 +42,52 @@ public sealed class WorkflowAccess(WorkflowsDbContext db, ICurrentUser caller, I
             throw new ForbiddenException();
     }
 
+    internal async Task<Guid[]> FreezeAsync(ApprovalStep step, Guid unit, CancellationToken ct)
+    {
+        var candidates = await profiles.GetListAsync(ct).ConfigureAwait(false);
+        var reviewers = new List<Guid>();
+        foreach (var profile in candidates)
+        {
+            if (profile.IsActive && Guid.TryParse(profile.Id, out var user) &&
+                await MatchesAsync(user, step, ct).ConfigureAwait(false) &&
+                await HasAsync(user, unit, P.Approve, ct).ConfigureAwait(false))
+                reviewers.Add(user);
+        }
+        return reviewers.ToArray();
+    }
+
+    internal async Task RequireStaffAsync(DefinitionVersionDto path, Guid? requester, CancellationToken ct)
+    {
+        foreach (var step in path.Steps)
+        {
+            if (step.EscalationId is Guid supervisor && (supervisor == requester ||
+                !await HasAsync(supervisor, path.UnitId, P.Approve, ct).ConfigureAwait(false)))
+                throw WorkflowWriter.Conflict();
+            if (step.AssigneeKind == "User")
+            {
+                foreach (var user in new[] { step.TargetId, step.CoReviewerId }.OfType<Guid>())
+                    if (user == requester || !await HasAsync(user, path.UnitId, P.Approve, ct).ConfigureAwait(false))
+                        throw WorkflowWriter.Conflict();
+                continue;
+            }
+
+            bool staffed = false;
+            foreach (var user in step.Reviewers ?? [])
+            {
+                if (user == requester || !await MatchesAsync(user, step, ct).ConfigureAwait(false) ||
+                    !await HasAsync(user, path.UnitId, P.Approve, ct).ConfigureAwait(false)) continue;
+                staffed = true;
+                break;
+            }
+            if (!staffed) throw WorkflowWriter.Conflict();
+        }
+    }
+
     private async Task<bool> AssignedAsync(Guid user, ApprovalStep step, CancellationToken ct) =>
+        (step.AssigneeKind == "User" || step.Reviewers?.Contains(user) == true) &&
+        await MatchesAsync(user, step, ct).ConfigureAwait(false);
+
+    private async Task<bool> MatchesAsync(Guid user, ApprovalStep step, CancellationToken ct) =>
         step.AssigneeKind switch
         {
             "User" => step.TargetId == user || step.CoReviewerId == user,

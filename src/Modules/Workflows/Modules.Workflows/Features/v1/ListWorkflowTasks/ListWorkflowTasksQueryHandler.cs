@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GhaylFlow.Modules.Workflows.Features.v1.ListWorkflowTasks;
 
-public sealed class ListWorkflowTasksQueryHandler(WorkflowsDbContext db, WorkflowAccess access) : IQueryHandler<ListWorkflowTasksQuery, IReadOnlyList<WorkflowRequestDto>>
+public sealed class ListWorkflowTasksQueryHandler(WorkflowsDbContext db, WorkflowAccess access, TimeProvider clock) : IQueryHandler<ListWorkflowTasksQuery, IReadOnlyList<WorkflowRequestDto>>
 {
     public async ValueTask<IReadOnlyList<WorkflowRequestDto>> Handle(ListWorkflowTasksQuery query, CancellationToken cancellationToken)
     {
@@ -14,6 +14,15 @@ public sealed class ListWorkflowTasksQueryHandler(WorkflowsDbContext db, Workflo
         var result = new List<WorkflowRequestDto>();
         if (query.Page is < 1 or > 10000) throw WorkflowWriter.Conflict();
         int skip = (query.Page - 1) * 25;
+        // Skip unrelated frozen assignments before doing live identity and authority checks.
+        // A matching seat only admits a candidate to ResolveAsync, never directly to the result.
+        var actor = access.Actor;
+        var now = clock.GetUtcNow();
+        var possible = (await db.Delegations.AsNoTracking().Where(g => g.DelegateId == actor &&
+            g.Permission == Contracts.WorkflowPermissions.Approve && g.RevokedAt == null &&
+            g.StartsAt <= now && g.EndsAt > now).Select(g => g.GrantorId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
+        possible.Add(actor);
         var pending = from request in db.Requests.AsNoTracking()
             join path in db.Definitions.AsNoTracking() on request.VersionId equals path.Id
             join purchase in db.Purchases.AsNoTracking() on request.Id equals purchase.RequestId into purchases
@@ -28,7 +37,11 @@ public sealed class ListWorkflowTasksQueryHandler(WorkflowsDbContext db, Workflo
             foreach (var row in batch)
             {
                 var version = WorkflowProjection.Definition(row.path);
-                if (await access.ResolveAsync(access.Actor, row.request, version, null, cancellationToken)
+                var step = version.Steps[row.request.Step];
+                if (step.AssigneeKind == "User"
+                    ? !possible.Contains(step.TargetId) && !(step.CoReviewerId is Guid co && possible.Contains(co))
+                    : step.Reviewers is null || !possible.Overlaps(step.Reviewers)) continue;
+                if (await access.ResolveAsync(actor, row.request, version, null, cancellationToken)
                     .ConfigureAwait(false) is null) continue;
                 if (skip > 0) { skip--; continue; }
                 result.Add((await access.ProjectAsync(row.request, cancellationToken, version).ConfigureAwait(false)) with { Due = row.Due });

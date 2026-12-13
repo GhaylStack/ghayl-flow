@@ -69,14 +69,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                     if (request.Status == "Returned" && request.SourceType == "GhaylFlow") throw WorkflowWriter.Conflict();
                     if (request.SourceType == "GhaylFlow")
                     {
-                        foreach (var stage in path.Steps.Where(s => s.AssigneeKind == "User"))
-                        {
-                            foreach (var reviewer in new[] { stage.TargetId, stage.CoReviewerId }.OfType<Guid>())
-                                if (reviewer == request.RequesterId || !await writer.Access.HasAsync(reviewer, request.UnitId,
-                                    Contracts.WorkflowPermissions.Approve, cancellationToken).ConfigureAwait(false))
-                                    throw WorkflowWriter.Conflict();
-                        }
-                        if (path.Steps.Any(s => s.EscalationId == request.RequesterId)) throw WorkflowWriter.Conflict();
+                        await writer.Access.RequireStaffAsync(path, request.RequesterId, cancellationToken).ConfigureAwait(false);
                     }
                     request.Step = 0;
                     writer.Record(request, "Submit", "Submitted", command.Comment);

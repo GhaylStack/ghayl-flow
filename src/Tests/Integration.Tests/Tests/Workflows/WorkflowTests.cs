@@ -138,9 +138,14 @@ public sealed partial class WorkflowTests(GhaylWebApplicationFactory factory)
     public async Task Repeated_delivery_has_one_persisted_notification_for_the_event()
     {
         using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var actor = await ActorAsync(admin);
+        var request = await DraftAsync(admin, await PathAsync(admin, unit, actor));
+        (await ActAsync(admin, request, 1, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(admin, request, 3, "Approve")).EnsureSuccessStatusCode();
         var id = Guid.CreateVersion7();
         var message = new WorkflowNotificationEvent(id, DateTime.UtcNow, "root", id.ToString(), "Workflows",
-            Guid.CreateVersion7(), await ActorAsync(admin), "Approve", 4);
+            request, actor, "Approve", 4);
         using var tenantScope = factory.Services.CreateScope();
         var tenant = await tenantScope.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo>>().GetAsync("root");
         async Task Deliver()
@@ -166,7 +171,7 @@ public sealed partial class WorkflowTests(GhaylWebApplicationFactory factory)
         Guid.Parse((await client.GetFromJsonAsync<UserDto>($"{TestConstants.IdentityBasePath}/profile"))!.Id);
     private static async Task<Guid> PathAsync(HttpClient admin, Guid unit, Guid actor, int count = 1, bool preventSelf = false, Guid? family = null)
     {
-        var steps = Enumerable.Range(1, count).Select(i => new ApprovalStep($"Review {i}", "User", actor)).ToArray();
+        var steps = Enumerable.Range(1, count).Select(i => new ApprovalStep($"Review {i}", "User", actor, "مراجعة")).ToArray();
         var version = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(family, unit, "Internal approval", preventSelf, steps));
         await PostAsync(admin, "definitions/activate", new { id = version });
         return version;

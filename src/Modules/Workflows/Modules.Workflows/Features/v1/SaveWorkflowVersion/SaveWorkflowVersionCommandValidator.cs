@@ -8,16 +8,16 @@ public sealed class SaveWorkflowVersionCommandValidator : AbstractValidator<Save
     public SaveWorkflowVersionCommandValidator()
     {
         RuleFor(x => x.UnitId).NotEmpty();
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(160);
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(160).Must(value => value?.Contains('\0', StringComparison.Ordinal) != true);
         RuleFor(x => x.Steps).NotEmpty().Must(s => s is { Count: <= 64 });
         RuleForEach(x => x.Steps).NotNull().ChildRules(step =>
         {
-            step.RuleFor(x => x.Name).NotEmpty().MaximumLength(160);
+            step.RuleFor(x => x.Name).NotEmpty().MaximumLength(160).Must(value => value?.Contains('\0', StringComparison.Ordinal) != true);
             step.RuleFor(x => x.AssigneeKind).Must(k => k is "User" or "Unit" or "Role");
             step.RuleFor(x => x.TargetId).NotEmpty();
             step.RuleFor(x => x.TimeZone).MaximumLength(100).Must(zone =>
                 zone is null || (zone.Length is > 0 and <= 100 && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _)));
-            step.RuleFor(x => x.ArabicName).MaximumLength(160);
+            step.RuleFor(x => x.ArabicName).NotEmpty().MaximumLength(160).Must(value => value?.Contains('\0', StringComparison.Ordinal) != true);
             step.RuleFor(x => x.CoReviewerId).Must((s, id) => !id.HasValue ||
                 (s.AssigneeKind == "User" && id != Guid.Empty && id != s.TargetId));
             step.RuleFor(x => x.EscalationId).Must((s, id) => !id.HasValue ||

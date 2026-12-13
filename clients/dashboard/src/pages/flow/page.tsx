@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { workflowIcons } from "@/components/workflow-icons";
 import { describe } from "@/lib/list-helpers";
 import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
-import { FlowSummary, type Purchase } from "./details";
+import { FlowSummary, PurchaseAmount, type Purchase } from "./details";
 
 const selectStyle = "block w-full rounded-md border bg-background p-2 text-foreground";
 
@@ -50,7 +50,7 @@ function Workspace({ requesterId }: { requesterId: string }) {
           amount: Number(data.get("amount")), currency: data.get("currency"), due: data.get("due") };
         write.mutate({ path: "flow", body }, { onSuccess: id => navigate("/workflows/requests/" + id) });
       }}>
-        <label>{t("productAmount")}<Input name="amount" dir="ltr" type="number" min="0.001" max="999999999999.999" step="0.001" required /></label>
+        <PurchaseAmount />
         <label>{t("productCurrency")}<Input name="currency" dir="ltr" placeholder="OMR" pattern="[A-Z]{3}" required maxLength={3} /></label>
         <label>{t("productDue")}<Input name="due" type="date" required /></label>
         <label>{t("subject")}<Input name="subject" required dir="auto" maxLength={240} /></label>

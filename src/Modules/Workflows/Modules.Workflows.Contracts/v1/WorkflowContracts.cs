@@ -6,7 +6,12 @@ public sealed record WorkflowUnitDto(Guid Id, string Name, string? ArabicName);
 public sealed record ListWorkflowUnitsQuery(string Permission) : IQuery<IReadOnlyList<WorkflowUnitDto>>;
 
 public sealed record ApprovalStep(string Name, string AssigneeKind, Guid TargetId,
-    string? ArabicName = null, Guid? CoReviewerId = null, Guid? EscalationId = null, string? TimeZone = null);
+    string? ArabicName = null, Guid? CoReviewerId = null, Guid? EscalationId = null, string? TimeZone = null)
+{
+    // Hydrated only from the server-owned version, never accepted or published over HTTP.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<Guid>? Reviewers { get; init; }
+}
 public sealed record DefinitionVersionDto(Guid Id, Guid FamilyId, int Version, Guid UnitId, string Name,
     bool PreventSelfApproval, bool Active, IReadOnlyList<ApprovalStep> Steps);
 public sealed record WorkflowRequestDto(Guid Id, Guid VersionId, Guid UnitId, Guid RequesterId, string Subject,

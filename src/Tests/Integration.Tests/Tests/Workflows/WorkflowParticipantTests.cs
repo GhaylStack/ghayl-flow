@@ -22,7 +22,7 @@ public sealed partial class WorkflowTests
         var member = await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/memberships",
             new { id = unit, userId = participant, isPrimary = true, validFromUtc = DateTimeOffset.UtcNow.AddDays(-1) });
         var path = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Two assignments", true,
-            [new("Role approval", "Role", Guid.Parse(role.RoleId!)), new("Unit approval", "Unit", unit)]));
+            [new("Role approval", "Role", Guid.Parse(role.RoleId!), "مراجعة"), new("Unit approval", "Unit", unit, "مراجعة")]));
         await PostAsync(admin, "definitions/activate", new { id = path });
         var request = await DraftAsync(admin, path);
         async Task<HttpResponseMessage> Presign(int visibility) => await admin.PostAsJsonAsync("/api/v1/files/upload-url",

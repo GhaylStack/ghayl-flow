@@ -29,8 +29,8 @@ public sealed class WorkflowValidationTests
         var validator = new SaveWorkflowVersionCommandValidator();
         var command = new SaveWorkflowVersionCommand(null, Guid.NewGuid(), "Review", true, []);
         validator.Validate(command).IsValid.ShouldBeFalse();
-        validator.Validate(command with { Steps = [new ApprovalStep("Review", "Unknown", Guid.NewGuid())] }).IsValid.ShouldBeFalse();
-        validator.Validate(command with { Steps = [new ApprovalStep("Review", "Role", Guid.NewGuid())] }).IsValid.ShouldBeTrue();
+        validator.Validate(command with { Steps = [new ApprovalStep("Review", "Unknown", Guid.NewGuid(), "مراجعة")] }).IsValid.ShouldBeFalse();
+        validator.Validate(command with { Steps = [new ApprovalStep("Review", "Role", Guid.NewGuid(), "مراجعة")] }).IsValid.ShouldBeTrue();
     }
 
     [Fact]
@@ -41,6 +41,8 @@ public sealed class WorkflowValidationTests
         bool Valid(ApprovalStep value) => validator.Validate(new SaveWorkflowVersionCommand(
             null, Guid.NewGuid(), "Review", true, [value])).IsValid;
         Valid(step).ShouldBeTrue();
+        Valid(step with { ArabicName = "  " }).ShouldBeFalse();
+        Valid(step with { ArabicName = null }).ShouldBeFalse();
         Valid(step with { CoReviewerId = step.TargetId }).ShouldBeFalse();
         Valid(step with { EscalationId = step.CoReviewerId }).ShouldBeFalse();
         Valid(step with { AssigneeKind = "Role" }).ShouldBeFalse();

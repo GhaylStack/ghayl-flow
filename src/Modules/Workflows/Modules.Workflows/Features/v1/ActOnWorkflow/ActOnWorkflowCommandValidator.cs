@@ -15,7 +15,7 @@ public sealed class ActOnWorkflowCommandValidator : AbstractValidator<ActOnWorkf
         RuleFor(x => x.Correction).ChildRules(values =>
         {
             values.RuleFor(x => x!.Subject).NotEmpty().MaximumLength(240).Must(value => value?.Contains('\0', StringComparison.Ordinal) != true);
-            values.RuleFor(x => x!.Amount).GreaterThan(0m).PrecisionScale(15, 3, true);
+            values.RuleFor(x => x!.Amount).GreaterThan(0m).PrecisionScale(15, 3, false);
             values.RuleFor(x => x!.Currency).NotEmpty().Matches(@"\A[A-Z]{3}\z");
             values.RuleFor(x => x!.Due).NotEmpty().LessThan(DateOnly.MaxValue);
         });

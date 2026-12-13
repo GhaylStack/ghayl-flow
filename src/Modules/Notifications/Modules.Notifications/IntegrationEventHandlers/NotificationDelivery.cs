@@ -9,7 +9,7 @@ namespace GhaylFlow.Modules.Notifications.IntegrationEventHandlers;
 
 internal static class NotificationDelivery
 {
-    internal static async Task DeliverAsync(NotificationsDbContext db, IHubContext<AppHub> hub, string? tenantId, Notification item, CancellationToken ct, GhaylFlow.Modules.Identity.Contracts.Services.IMobileNotificationDelivery? push = null)
+    internal static async Task DeliverAsync(NotificationsDbContext db, IHubContext<AppHub> hub, string? tenantId, Notification item, CancellationToken ct, GhaylFlow.Modules.Identity.Contracts.Services.IMobileNotificationDelivery? push = null, Func<Task<bool>>? workflowCheck = null)
     {
         if (tenantId is null || db.TenantInfo?.Id != tenantId)
             throw new InvalidOperationException("Notification tenant mismatch.");
@@ -18,6 +18,12 @@ internal static class NotificationDelivery
         string key = item.Id.ToString();
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 910))", ct).ConfigureAwait(false);
         if (await db.Notifications.AnyAsync(n => n.Id == item.Id, ct).ConfigureAwait(false)) return;
+        if (workflowCheck is not null)
+        {
+            // Serialize the final check and insert with workflow and organization writes.
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({tenantId}, 4104))", ct).ConfigureAwait(false);
+            if (!await workflowCheck().ConfigureAwait(false)) return;
+        }
         db.Notifications.Add(item);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);

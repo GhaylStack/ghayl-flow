@@ -15,9 +15,16 @@ public sealed partial class WorkflowTests
         var (reviewer, _) = await _scenario.CreateUserAsync(admin, P.Approve);
         await ScopeAsync(admin, unit, reviewer, P.Approve);
         var path = await PathAsync(admin, unit, reviewer, preventSelf: true);
-        var command = new CreatePurchaseCommand(path, Guid.NewGuid(), "Synthetic", 12.345m, "OMR", new DateOnly(2031, 4, 3));
+        var command = new CreatePurchaseCommand(path, Guid.NewGuid(), "Synthetic", 12.750m, "OMR", new DateOnly(2031, 4, 3));
         var ids = await Task.WhenAll(PostAsync(admin, "flow", command), PostAsync(admin, "flow", command));
         ids[0].ShouldBe(ids[1]);
+        (await admin.PostAsJsonAsync($"{Base}/flow", command with { Amount = 12.751m }))
+            .StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        foreach (decimal invalid in new[] { 0m, 12.7500m })
+        {
+            var response = await admin.PostAsJsonAsync($"{Base}/flow", command with { SubmissionKey = Guid.NewGuid(), Amount = invalid });
+            response.StatusCode.ShouldBeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
+        }
         var url = $"{Base}/flow?requestId={ids[0]}";
         var rows = await admin.GetFromJsonAsync<List<PurchaseDto>>(url);
         rows!.Single().Request.Status.ShouldBe("Draft");
@@ -49,7 +56,7 @@ public sealed partial class WorkflowTests
         await ScopeAsync(admin, unit, reviewerId, P.Approve);
         using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
         var path = await PathAsync(admin, unit, reviewerId, preventSelf: true);
-        var command = new CreatePurchaseCommand(path, Guid.NewGuid(), "Synthetic", 12.345m, "OMR", new DateOnly(2031, 4, 3));
+        var command = new CreatePurchaseCommand(path, Guid.NewGuid(), "Synthetic", 12.750m, "OMR", new DateOnly(2031, 4, 3));
         var id = await PostAsync(admin, "flow", command);
         var url = $"{Base}/flow?requestId={id}";
         (await reviewer.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);

@@ -1,7 +1,5 @@
 using GhaylFlow.Framework.Core.Exceptions;
 using GhaylFlow.Framework.Eventing.Abstractions;
-using GhaylFlow.Modules.Identity.Contracts.Services;
-using GhaylFlow.Modules.Organizations.Contracts;
 using GhaylFlow.Modules.Workflows.Contracts;
 using GhaylFlow.Modules.Workflows.Contracts.Events;
 using GhaylFlow.Modules.Workflows.Data;
@@ -10,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GhaylFlow.Modules.Workflows.Features;
 
-public sealed class FlowDeadlineScanner(WorkflowsDbContext db, IOrganizationDuty duty, IUserProfileService users,
+public sealed class FlowDeadlineScanner(WorkflowsDbContext db, WorkflowNotificationPolicy policy,
     TimeProvider clock, IOutboxWriter outbox)
 {
     public async Task<int> ScanAsync(CancellationToken ct = default)
@@ -48,19 +46,19 @@ public sealed class FlowDeadlineScanner(WorkflowsDbContext db, IOrganizationDuty
             if (escalate)
             {
                 if (step.EscalationId is Guid supervisor && supervisor != r.RequesterId &&
-                    await EligibleAsync(supervisor, r, ct).ConfigureAwait(false)) recipients.Add(supervisor);
+                    await policy.EligibleAsync(r, supervisor, WorkflowPermissions.Approve, true, ct).ConfigureAwait(false)) recipients.Add(supervisor);
             }
             else
             {
-                if (await duty.IsEligibleAsync(tenant, r.RequesterId, r.UnitId, WorkflowPermissions.Request, ct).ConfigureAwait(false))
+                if (await policy.EligibleAsync(r, r.RequesterId, WorkflowPermissions.Request, true, ct).ConfigureAwait(false))
                     recipients.Add(r.RequesterId);
                 if (step.AssigneeKind == "User")
                 {
                     foreach (var id in new[] { step.TargetId, step.CoReviewerId }.OfType<Guid>())
-                        if (id != r.RequesterId && id != r.FirstApproval && await EligibleAsync(id, r, ct).ConfigureAwait(false))
+                        if (id != r.RequesterId && id != r.FirstApproval && await policy.ReviewerAsync(r, step, id, now, true, ct).ConfigureAwait(false))
                             recipients.Add(id);
                 }
-                else if (r.ClaimedBy is Guid owner && r.ClaimUntil > now && await EligibleAsync(owner, r, ct).ConfigureAwait(false))
+                else if (r.ClaimedBy is Guid owner && r.ClaimUntil > now && await policy.ReviewerAsync(r, step, owner, now, true, ct).ConfigureAwait(false))
                     recipients.Add(owner);
                 if (step.EscalationId.HasValue) r.NextNoticeAt = FlowDeadlines.Start(row.Due.AddDays(1), step);
             }
@@ -70,7 +68,7 @@ public sealed class FlowDeadlineScanner(WorkflowsDbContext db, IOrganizationDuty
                 // A missing reviewer must not prevent escalation to an eligible supervisor.
                 if (!escalate && FlowDeadlines.Today(now, step) > row.Due &&
                     step.EscalationId is Guid fallback && fallback != r.RequesterId &&
-                    await EligibleAsync(fallback, r, ct).ConfigureAwait(false))
+                    await policy.EligibleAsync(r, fallback, WorkflowPermissions.Approve, true, ct).ConfigureAwait(false))
                 {
                     recipients.Add(fallback);
                     escalate = true;
@@ -93,18 +91,5 @@ public sealed class FlowDeadlineScanner(WorkflowsDbContext db, IOrganizationDuty
         await tx.CommitAsync(ct).ConfigureAwait(false);
         db.ChangeTracker.Clear();
         return sent;
-    }
-
-    private async Task<bool> EligibleAsync(Guid user, WorkflowRequest request, CancellationToken ct)
-    {
-        try
-        {
-            return await duty.IsEligibleAsync(request.TenantId, user, request.UnitId, WorkflowPermissions.Approve, ct)
-                .ConfigureAwait(false) && (await users.GetAsync(user.ToString(), ct).ConfigureAwait(false)).IsActive;
-        }
-        catch (NotFoundException)
-        {
-            return false;
-        }
     }
 }

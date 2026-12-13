@@ -17,6 +17,7 @@ public sealed class ActivateWorkflowVersionCommandHandler(WorkflowWriter writer)
                 ?? throw WorkflowWriter.Missing();
             await writer.Access.RequireAsync(version.UnitId, P.ManageDefinitions, cancellationToken).ConfigureAwait(false);
             if (version.Active) return version.Id;
+            await writer.Access.RequireStaffAsync(WorkflowProjection.Definition(version), null, cancellationToken).ConfigureAwait(false);
             var previous = await db.Definitions.SingleOrDefaultAsync(d => d.FamilyId == version.FamilyId && d.Active, cancellationToken).ConfigureAwait(false);
             if (previous is not null)
             {

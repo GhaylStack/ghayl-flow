@@ -13,6 +13,7 @@ public sealed class PurchaseTests
         var validator = new CreatePurchaseCommandValidator();
         var command = new CreatePurchaseCommand(Guid.NewGuid(), Guid.NewGuid(), "Synthetic", 12.345m, "OMR", new DateOnly(2031, 4, 3));
         validator.Validate(command).IsValid.ShouldBeTrue();
+        validator.Validate(command with { Amount = 12.7500m }).IsValid.ShouldBeFalse();
         validator.Validate(command with { VersionId = Guid.Empty }).IsValid.ShouldBeFalse();
         validator.Validate(command with { Subject = " " }).IsValid.ShouldBeFalse();
         validator.Validate(command with { Subject = "test\0invalid" }).IsValid.ShouldBeFalse();

@@ -18,7 +18,9 @@ Filter the latest 100 personal records on the page. Open a record for attachment
 
 ## Configure a path
 
-Open **Approval paths** with `Permissions.Workflows.ManageDefinitions` for the unit. Set the English name and optional Arabic label of each step. Choose a named reviewer or a unit or role for first response. Adding a distinct second named reviewer requires both votes. A single rejection ends the request. Use a separate supervisor for escalation. Activate the saved revision. The draft keeps its selected version when a new one is published.
+Open **Approval paths** with `Permissions.Workflows.ManageDefinitions` for the unit. Provide both an English and an Arabic label for every step. Choose a named reviewer or a unit or role for first response. Adding a distinct second named reviewer requires both votes. A single rejection ends the request. Use a separate supervisor for escalation. Activate the saved revision. The draft keeps its selected version when a new one is published.
+
+A unit step must target the path’s own unit. Saving a version fixes the eligible reviewers for each role or unit. Activation and purchase submission check that every stage is staffed. Joining later requires a new version. Losing membership, a role or scope can remove access to an existing request. A replacement version affects new drafts only.
 
 At submission the server checks named reviewers across all steps. If a reviewer or supervisor is the requester, cancel the draft and select another path. For delegated coverage, the grantor needs both Approve and Delegate in the unit. Coverage starts inclusively and ends exclusively. A group member can claim a task for up to 30 minutes. Revocation releases a delegated claim immediately. The task list returns 25 eligible rows per page in deadline order.
 
@@ -29,5 +31,7 @@ POST `/api/v1/workflows/requests/act` with `id`, `expectedRevision`, `action`, a
 ## Deadlines
 
 Set the stage’s IANA time zone, for example `Asia/Muscat`. When Hangfire is available the minute job scans up to 50 due items per active tenant per run. A reminder becomes due at local midnight on the due date. Escalation becomes due the following day. Automatic recipients require active unit membership and scope. If no eligible recipient is available, the job retries later. A supervisor with current approval scope can read the escalated record. Escalation alone grants no vote. Manual and automatic notices share the same step history for deduplication. Timeouts never grant consent.
+
+Check the Hangfire recurring job `flow-deadlines` and the persisted history after a restart. A missing recipient delays another attempt for 15 minutes. A reminder to a group claimant requires a valid lease and current assignment or delegation. The delivery handler rechecks authorization, stage and closure before inserting an alert. If a notice is obsolete, the journal still records the threshold. A journal entry does not confirm external delivery. Check the task list directly, especially when an unclaimed group has no individual reminder recipient.
 
 [Deployment](deployment.md) · [Limits](known-limitations.md) · [Competitor research](../research/competitors.md)

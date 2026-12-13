@@ -1,7 +1,6 @@
 using System.Net;
 using GhaylFlow.Framework.Core.Exceptions;
 using GhaylFlow.Framework.Eventing.Abstractions;
-using GhaylFlow.Modules.Identity.Contracts.Services;
 using GhaylFlow.Modules.Workflows.Contracts.Events;
 using GhaylFlow.Modules.Workflows.Data;
 using GhaylFlow.Modules.Workflows.Domain;
@@ -11,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GhaylFlow.Modules.Workflows.Features;
 
 public sealed class WorkflowWriter(WorkflowsDbContext db, WorkflowAccess access, TimeProvider clock,
-    IOutboxWriter outbox, IUserProfileService users)
+    IOutboxWriter outbox)
 {
     internal WorkflowsDbContext Db => db;
     internal WorkflowAccess Access => access;
@@ -49,34 +48,30 @@ public sealed class WorkflowWriter(WorkflowsDbContext db, WorkflowAccess access,
 
     internal async Task NotifyAsync(WorkflowRequest request, WorkflowDefinition version, string action, CancellationToken ct)
     {
-        var recipients = new HashSet<Guid> { request.RequesterId };
+        var recipients = new HashSet<Guid>();
+        if (action != "Escalate") recipients.Add(request.RequesterId);
         if (request.Status == "Pending")
         {
             var path = WorkflowProjection.Definition(version);
             var step = path.Steps[request.Step];
-            IEnumerable<Guid> candidates;
-            if (step.AssigneeKind == "User")
+            if (action == "Escalate")
             {
-                var now = Now;
-                var delegates = await db.Delegations.AsNoTracking().Where(d => d.UnitId == request.UnitId &&
-                    (d.GrantorId == step.TargetId || d.GrantorId == step.CoReviewerId) && d.RevokedAt == null && d.StartsAt <= now && d.EndsAt > now)
-                    .Select(d => d.DelegateId).Distinct().ToListAsync(ct).ConfigureAwait(false);
-                candidates = delegates.Append(step.TargetId);
-                if (step.CoReviewerId is Guid second) candidates = candidates.Append(second);
+                if (step.EscalationId is Guid supervisor) recipients.Add(supervisor);
             }
             else
             {
-                var profiles = await users.GetListAsync(ct).ConfigureAwait(false);
-                candidates = profiles.Where(p => p.IsActive && p.Id != null).Select(p => Guid.Parse(p.Id!));
+                var now = Now;
+                var seats = step.AssigneeKind == "User"
+                    ? new[] { step.TargetId, step.CoReviewerId }.OfType<Guid>().ToArray()
+                    : step.Reviewers?.ToArray() ?? [];
+                var delegates = await db.Delegations.AsNoTracking().Where(d => d.UnitId == request.UnitId &&
+                    seats.Contains(d.GrantorId) && d.RevokedAt == null && d.StartsAt <= now && d.EndsAt > now)
+                    .Select(d => d.DelegateId).Distinct().ToListAsync(ct).ConfigureAwait(false);
+                foreach (Guid user in seats.Concat(delegates).Distinct())
+                    if (await access.ResolveAsync(user, request, path, null, ct).ConfigureAwait(false) is not null)
+                        recipients.Add(user);
             }
-
-            foreach (Guid user in candidates)
-                if (await access.ResolveAsync(user, request, path, null, ct).ConfigureAwait(false) is not null)
-                    recipients.Add(user);
         }
-
-        if (action == "Escalate" && WorkflowProjection.Definition(version).Steps[request.Step].EscalationId is Guid supervisor)
-            recipients.Add(supervisor);
 
         foreach (Guid recipient in recipients)
             await outbox.AddAsync(new WorkflowNotificationEvent(Guid.CreateVersion7(), Now.UtcDateTime, access.Tenant,

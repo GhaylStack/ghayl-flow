@@ -1,4 +1,5 @@
 using Hangfire;
+using GhaylFlow.Modules.Workflows.Contracts.Events;
 using Asp.Versioning;
 using GhaylFlow.Framework.Persistence;
 using GhaylFlow.Framework.Shared.Constants;
@@ -44,6 +45,8 @@ public sealed class WorkflowsModule : IModule
         builder.Services.AddScoped<IDbInitializer, WorkflowsDbInitializer>();
         builder.Services.AddScoped<WorkflowAccess>();
         builder.Services.AddScoped<WorkflowWriter>();
+        builder.Services.AddScoped<WorkflowNotificationPolicy>();
+        builder.Services.AddScoped<IWorkflowNotificationPolicy>(sp => sp.GetRequiredService<WorkflowNotificationPolicy>());
         builder.Services.AddScoped<FlowDeadlineScanner>();
         builder.Services.AddScoped<FlowDeadlineJob>();
         builder.Services.AddHealthChecks().AddDbContextCheck<WorkflowsDbContext>("db:workflows");
