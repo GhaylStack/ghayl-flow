@@ -33,3 +33,6 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 - [ ] Exercise legacy role-only and cross-unit remediation on an isolated copy before any operational upgrade.
 
 - [x] Theme lifetime review · 83e07ee. Release compiled with zero warnings. Passed the scoped product, tenant, permissions and cache-lifetime tests. [Evidence](docs/TEST-EVIDENCE.md)
+
+- [x] Populated rollback impact and same-host database and object-store restore with tenant denials at 83e07ee. [Evidence](docs/TEST-EVIDENCE.md)
+- [ ] Verify independent-host recovery and the exact reviewed commit in CI.

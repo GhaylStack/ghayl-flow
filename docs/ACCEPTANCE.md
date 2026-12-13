@@ -1,6 +1,6 @@
 # Flow launch acceptance
 
-Scope follows [PR 1 at 3e5aab0](https://github.com/GhaylStack/ghayl-flow/blob/3e5aab08941aa684f0f55941d01a224f06e9fa2a/FEATURE-MATRIX.md). Branching and callbacks are deferred P2. Each status applies to the whole row. The allowed states are **proved**, **implemented needing acceptance**, **needs implementation** and **externally blocked**. Proof is limited to the versions identified below. The shared tenant-theme failures require a coordinated retest. F09 remains open.
+Scope follows [PR 1 at 3e5aab0](https://github.com/GhaylStack/ghayl-flow/blob/3e5aab08941aa684f0f55941d01a224f06e9fa2a/FEATURE-MATRIX.md). Branching and callbacks are deferred P2. Each status applies to the whole row. The allowed states are **proved**, **implemented needing acceptance**, **needs implementation** and **externally blocked**. Proof is limited to the versions identified below. Connected rapid navigation and delayed cache-disposal regression passed at 83e07ee. F09 remains open.
 
 | ID | Priority | Criterion | Status | Remaining work | Owner | Tested SHA | Evidence path | Blocker |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
