@@ -51,6 +51,10 @@ try {
     steps: [{ name: "Manager", arabicName: "المدير", assigneeKind: "User", targetId: reviewer.id }],
   });
   await api(admin, "workflows/definitions/activate", { id: version });
+  if (process.argv.includes("--keyboard-matrix")) {
+    const { keyboardMatrix } = await import("./flow-keyboard.mjs");
+    await keyboardMatrix({ admin, requester, origin, version, api, reviewer });
+  }
   await requester.goto(origin + "/flow?culture=ar-OM");
   await requester.locator("[name=subject]").fill("ورق " + key);
   await requester.locator("[name=amount]").fill("12.750");
