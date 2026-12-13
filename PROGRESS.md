@@ -59,3 +59,7 @@ Workflows.Tests 11 · Architecture.Tests 64 · Integration.Tests 45. Verified bo
 Two actual browser sessions completed the live request with four persisted events. After that workflow, each session reloaded 12 times, starting the next reload after its tenant theme request was observed. Across login, application interaction and 24 reloads the listeners saw 16 theme responses including 16 HTTP 200, and no HTTP 5xx on any route. Both sessions also completed an authenticated theme lookup. This exercises the earlier failure with real requests in addition to the deterministic disposal regression.
 
 72 tables and 1 private objects matched on the same host. See [rollback impact](docs/TEST-EVIDENCE.md). Next verify independent-host recovery and hosted checks at the final commit.
+
+## Primary button accessibility · d2bcd6b
+
+Rebuilt both clients after the contrast correction. The focused 40-state Chromium check passed. [Evidence](docs/TEST-EVIDENCE.md)

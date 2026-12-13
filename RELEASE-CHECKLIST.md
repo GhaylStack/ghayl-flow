@@ -36,3 +36,5 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 
 - [x] Populated rollback impact and same-host database and object-store restore with tenant denials at 83e07ee. [Evidence](docs/TEST-EVIDENCE.md)
 - [ ] Verify independent-host recovery and the exact reviewed commit in CI.
+
+- [x] Both client builds and lint exited 0 at d2bcd6b. All 40 primary button color and focus states passed. [Details](docs/TEST-EVIDENCE.md)
