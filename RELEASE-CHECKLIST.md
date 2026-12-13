@@ -1,5 +1,7 @@
 # Release checklist · قائمة قبول الإصدار
 
+- [x] [Cycle 2](docs/QA-CYCLE-2.md) covered revoked membership, claim and decision races, local midnight, rollback, 24 accessibility samples and 12 keyboard journeys.
+
 Private review only. هذه نسخة مراجعة خاصة ولا تُعد موافقة على الإصدار.
 
 - [x] Detached source, pinned commit, notices, fonts and lockfiles present.

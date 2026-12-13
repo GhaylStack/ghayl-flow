@@ -1,5 +1,7 @@
 # Ghayl Flow · Verification record · 2026-12-13
 
+[Cycle 2](QA-CYCLE-2.md) records separate server and live client revisions, regressions, commands and remaining checks.
+
 [Review PR #2](https://github.com/GhaylStack/ghayl-flow/pull/2) · [Progress](../PROGRESS.md) · [Release checklist](../RELEASE-CHECKLIST.md)
 
 ## نطاق النتائج

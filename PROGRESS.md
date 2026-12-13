@@ -1,5 +1,7 @@
 # Ghayl Flow · 2026-12-13
 
+[دورة التحقق الثانية](docs/QA-CYCLE-2.md) توثق إصلاح الحجز والمهل والتباين. نقطة الاستئناف هي التحقق المستقل من النسخة المجمّعة بعد `943c18e`.
+
 ## نقطة الاستئناف
 
 العمل على `codex/flow-release` فقط، انطلاقًا من `915ccdb`. [المسودة ٢](https://github.com/GhaylStack/ghayl-flow/pull/2) تستهدف `build/initial-foundation`. تبقى [المصفوفة](https://github.com/GhaylStack/ghayl-flow/pull/1) لدى المنسق. لم يحصل دمج أو نشر. لم يُغيّر إعداد الفوترة أو الخصوصية أو البوابات.
