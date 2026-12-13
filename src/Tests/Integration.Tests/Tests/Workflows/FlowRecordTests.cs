@@ -11,7 +11,10 @@ public sealed partial class WorkflowTests
     public async Task Flow_draft_retries_are_atomic_and_foreign_tenants_cannot_access_the_record()
     {
         using var admin = await _auth.CreateRootAdminClientAsync();
-        var path = await PathAsync(admin, await NewUnitAsync(admin), await ActorAsync(admin), preventSelf: true);
+        var unit = await NewUnitAsync(admin);
+        var (reviewer, _) = await _scenario.CreateUserAsync(admin, P.Approve);
+        await ScopeAsync(admin, unit, reviewer, P.Approve);
+        var path = await PathAsync(admin, unit, reviewer, preventSelf: true);
         var command = new CreatePurchaseCommand(path, Guid.NewGuid(), "Synthetic", 12.345m, "OMR", new DateOnly(2031, 4, 3));
         var ids = await Task.WhenAll(PostAsync(admin, "flow", command), PostAsync(admin, "flow", command));
         ids[0].ShouldBe(ids[1]);

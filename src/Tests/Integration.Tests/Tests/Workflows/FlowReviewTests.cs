@@ -17,7 +17,7 @@ public sealed partial class WorkflowTests
         var unit = await NewUnitAsync(admin);
         var (a, emailA) = await _scenario.CreateUserAsync(admin, P.Approve);
         var (b, emailB) = await _scenario.CreateUserAsync(admin, P.Approve);
-        var (supervisor, _) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var (supervisor, supervisorEmail) = await _scenario.CreateUserAsync(admin, P.Approve);
         foreach (var user in new[] { a, b, supervisor }) await ScopeAsync(admin, unit, user, P.Approve);
         using var first = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
         using var second = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
@@ -30,7 +30,13 @@ public sealed partial class WorkflowTests
         (await ActAsync(first, id, 3, "Escalate")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await ActAsync(admin, id, 3, "Remind")).EnsureSuccessStatusCode();
         (await ActAsync(admin, id, 4, "Remind")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var monitor = await _auth.CreateAuthenticatedClientAsync(supervisorEmail, TestConstants.DefaultPassword);
+        (await monitor.GetAsync($"{Base}/requests/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await ActAsync(admin, id, 4, "Escalate")).EnsureSuccessStatusCode();
+        (await DetailsAsync(monitor, id)).CanDecide.ShouldBeFalse();
+        (await monitor.GetAsync($"{Base}/flow?requestId={id}")).EnsureSuccessStatusCode();
+        (await ActAsync(monitor, id, 5, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(admin, id, 5, "Remind")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await ActAsync(admin, id, 5, "Escalate")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await ActAsync(first, id, 5, "Approve")).EnsureSuccessStatusCode();
         (await DetailsAsync(admin, id)).Request.FirstApproval.ShouldBe(a);
@@ -146,5 +152,57 @@ public sealed partial class WorkflowTests
         (await ActAsync(reviewer, id, 5, "Approve")).EnsureSuccessStatusCode();
         await Scan();
         (await DetailsAsync(admin, id)).Request.Revision.ShouldBe(6);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Flow_cannot_queue_a_purchase_requiring_its_requesters_vote(bool secondSeat)
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var actor = await ActorAsync(admin);
+        var unit = await NewUnitAsync(admin);
+        var (other, _) = await _scenario.CreateUserAsync(admin, P.Approve);
+        await ScopeAsync(admin, unit, other, P.Approve);
+        var stage = new ApprovalStep("Finance", "User", secondSeat ? other : actor, CoReviewerId: secondSeat ? actor : null);
+        var version = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Review", true,
+            [new("Manager", "User", other), stage]));
+        await PostAsync(admin, "definitions/activate", new { id = version });
+        var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(version, Guid.NewGuid(), "Paper", 12.750m,
+            "OMR", new DateOnly(2031, 1, 1)));
+        (await ActAsync(admin, id, 1, "Submit")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await DetailsAsync(admin, id)).Request.Status.ShouldBe("Draft");
+        (await DetailsAsync(admin, id)).History.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Flow_revoking_delegation_releases_its_claim_immediately()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var (a, emailA) = await _scenario.CreateUserAsync(admin, P.Approve, P.Delegate);
+        var (b, emailB) = await _scenario.CreateUserAsync(admin);
+        await ScopeAsync(admin, unit, a, P.Approve);
+        await ScopeAsync(admin, unit, a, P.Delegate);
+        await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/memberships",
+            new { id = unit, userId = a, isPrimary = true, validFromUtc = DateTimeOffset.UtcNow.AddDays(-1) });
+        using var from = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
+        using var to = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
+        var path = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Pool",
+            true, [new("Review", "Unit", unit)]));
+        await PostAsync(admin, "definitions/activate", new { id = path });
+        var id = await DraftAsync(admin, path);
+        var end = DateTimeOffset.UtcNow.AddMinutes(3);
+        var grant = await PostAsync(from, "delegations", new GrantWorkflowDelegationCommand(unit, b, P.Approve,
+            DateTimeOffset.UtcNow.AddMinutes(-1), end));
+        (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(to, id, 3, "Claim", grant)).EnsureSuccessStatusCode();
+        (await DetailsAsync(admin, id)).Request.ClaimUntil!.Value.ShouldBeLessThanOrEqualTo(end);
+        await PostAsync(from, "delegations/revoke", new { id = grant });
+        var released = await DetailsAsync(admin, id);
+        released.Request.ClaimedBy.ShouldBeNull();
+        released.History[^1].Action.ShouldBe("Release");
+        (await ActAsync(to, id, 5, "Approve", grant)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(from, id, 5, "Approve")).EnsureSuccessStatusCode();
     }
 }

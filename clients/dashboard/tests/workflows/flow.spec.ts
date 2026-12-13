@@ -35,3 +35,22 @@ for (const [language, title] of [["ar-OM", "موافقات الشراء"], ["en-
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   });
 }
+
+for (const notice of ["Remind", "Escalate"] as const) {
+  test("Hide delivered notice for the current stage " + notice, async ({ page }) => {
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    const request = { id, versionId: id, subject: "Paper", sourceType: "GhaylFlow", status: "Pending", step: 0, revision: 4 };
+    const definition = { ...path, steps: [{ ...path.steps[0], escalationId: id }] };
+    const event = { status: "Pending", step: 0, at: "2020-01-01T00:00:00Z", actorId: id };
+    const history = [{ ...event, revision: 3, action: "Queue" }, { ...event, revision: 4, action: notice }];
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/requests/" + id,
+      { request, definition, history, canEdit: true, canDecide: false, attachments: [] });
+    await mockJsonResponse(page, "**/api/v1/workflows/flow*", [{ id, request, amount: 12.750, currency: "OMR", due: "2020-01-01" }]);
+    await page.goto("/workflows/requests/" + id + "?culture=en-US");
+    await expect(page.getByText("12.75 OMR")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send reminder" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Escalate overdue request" })).toHaveCount(notice === "Remind" ? 1 : 0);
+  });
+}

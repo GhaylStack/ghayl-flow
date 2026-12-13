@@ -49,7 +49,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 var queued = await db.Decisions.Where(x => x.RequestId == request.Id && x.Action == "Queue")
                     .MaxAsync(x => x.Revision, cancellationToken).ConfigureAwait(false);
                 if (today < due || await db.Decisions.AnyAsync(x => x.RequestId == request.Id && x.Step == request.Step &&
-                    x.Revision > queued && x.Action == command.Action, cancellationToken).ConfigureAwait(false))
+                    x.Revision > queued && (x.Action == command.Action || x.Action == "Escalate"), cancellationToken).ConfigureAwait(false))
                     throw WorkflowWriter.Conflict();
                 if (command.Action == "Escalate" && (today == due || step.EscalationId is not Guid supervisor ||
                     supervisor == request.RequesterId || !await writer.Access.HasAsync(supervisor, request.UnitId,
@@ -67,6 +67,17 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 if (command.Action == "Submit" && request.Status is "Draft" or "Returned")
                 {
                     if (request.Status == "Returned" && request.SourceType == "GhaylFlow") throw WorkflowWriter.Conflict();
+                    if (request.SourceType == "GhaylFlow")
+                    {
+                        foreach (var stage in path.Steps.Where(s => s.AssigneeKind == "User"))
+                        {
+                            foreach (var reviewer in new[] { stage.TargetId, stage.CoReviewerId }.OfType<Guid>())
+                                if (reviewer == request.RequesterId || !await writer.Access.HasAsync(reviewer, request.UnitId,
+                                    Contracts.WorkflowPermissions.Approve, cancellationToken).ConfigureAwait(false))
+                                    throw WorkflowWriter.Conflict();
+                        }
+                        if (path.Steps.Any(s => s.EscalationId == request.RequesterId)) throw WorkflowWriter.Conflict();
+                    }
                     request.Step = 0;
                     writer.Record(request, "Submit", "Submitted", command.Comment);
                     writer.Record(request, "Queue", "Pending");
@@ -94,6 +105,12 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                         (!claim && request.ClaimedBy != writer.Access.Actor)) throw WorkflowWriter.Conflict();
                     request.ClaimedBy = claim ? writer.Access.Actor : null;
                     request.ClaimUntil = claim ? writer.Now.AddMinutes(30) : null;
+                    if (claim && authority.Delegation is Guid grantId)
+                    {
+                        var expires = await db.Delegations.Where(d => d.Id == grantId).Select(d => d.EndsAt)
+                            .SingleAsync(cancellationToken).ConfigureAwait(false);
+                        if (expires < request.ClaimUntil) request.ClaimUntil = expires;
+                    }
                     writer.Record(request, command.Action, "Pending", command.Comment, authority);
                 }
                 else if (command.Action == "Approve" && step.CoReviewerId.HasValue && request.FirstApproval is null)

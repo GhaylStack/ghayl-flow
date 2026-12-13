@@ -66,6 +66,8 @@ public sealed class WorkflowAccess(WorkflowsDbContext db, ICurrentUser caller, I
             await organizations.IsActiveUnitAsync(request.UnitId, ct).ConfigureAwait(false) &&
             await AssignedAsync(user, step, ct).ConfigureAwait(false))
             return new Authority(null, null);
+        // A named participant cannot use the other seat's delegation in a two-person review.
+        if (step.CoReviewerId.HasValue && (step.TargetId == user || step.CoReviewerId == user)) return null;
         var now = clock.GetUtcNow();
         var grants = await db.Delegations.AsNoTracking().Where(d => d.DelegateId == user && d.UnitId == request.UnitId &&
             d.Permission == P.Approve && d.RevokedAt == null && d.StartsAt <= now && d.EndsAt > now &&
@@ -95,6 +97,12 @@ public sealed class WorkflowAccess(WorkflowsDbContext db, ICurrentUser caller, I
         var path = WorkflowProjection.Definition(await db.Definitions.SingleAsync(d => d.Id == request.VersionId, ct).ConfigureAwait(false));
         if (await ResolveAsync(Actor, request, path, null, ct).ConfigureAwait(false) is not null)
             return true;
+        // The supervisor may follow a delivered escalation, without acquiring decision authority.
+        var escalatedSteps = path.Steps.Select((step, index) => (step, index))
+            .Where(s => s.step.EscalationId == Actor).Select(s => s.index).ToArray();
+        if (escalatedSteps.Length > 0 && await HasAsync(Actor, request.UnitId, P.Approve, ct).ConfigureAwait(false) &&
+            await db.Decisions.AnyAsync(d => d.RequestId == request.Id && d.Action == "Escalate" &&
+                escalatedSteps.Contains(d.Step), ct).ConfigureAwait(false)) return true;
         if (await HasAsync(Actor, request.UnitId, P.Approve, ct).ConfigureAwait(false) &&
             await db.Decisions.AnyAsync(d => d.RequestId == request.Id && (d.ActorId == Actor || d.GrantorId == Actor) &&
                 (d.Action == "Approve" || d.Action == "Reject" || d.Action == "Return"), ct).ConfigureAwait(false))
