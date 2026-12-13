@@ -14,7 +14,8 @@ for (const [language, title] of [["ar-OM", "موافقات الشراء"], ["en-
     await seedAuthedSession(page, TEST_USER);
     await installShellMocks(page);
     await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request", "Permissions.Workflows.ManageDefinitions"]);
-    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
+    const blocked = { ...path, id: "blocked", name: "Self approval", steps: [{ ...path.steps[0], coReviewerId: TEST_USER.sub }] };
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path, blocked]);
     await mockJsonResponse(page, "**/api/v1/workflows/flow*", []);
     await page.goto("/flow?culture=" + language);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
@@ -24,6 +25,7 @@ for (const [language, title] of [["ar-OM", "موافقات الشراء"], ["en-
     await page.locator("input[name=amount]").fill("12.750");
     await page.locator("input[name=currency]").fill("OMR");
     await page.locator("input[name=due]").fill("2031-04-03");
+    await expect(page.locator('option[value="blocked"]')).toHaveCount(0);
     await page.locator("select[name=versionId]").selectOption(id);
     await page.locator("select[name=versionId]").press("Tab");
     await expect(page.locator("form button").last()).toBeFocused();

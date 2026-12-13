@@ -37,5 +37,10 @@
   "badge.titleUnread_other": "{{count, number}} unread chat messages",
   "sla.title": "Ticket service deadline exceeded",
   "sla.FirstResponse": "First response",
-  "sla.Resolution": "Resolution"
+  "sla.Resolution": "Resolution",
+  "workflow.Claim": "Task claimed",
+  "workflow.Release": "Claim released",
+  "workflow.Remind": "Review due",
+  "workflow.Escalate": "Overdue request escalated",
+  "workflow.Revise": "Purchase corrected"
 }

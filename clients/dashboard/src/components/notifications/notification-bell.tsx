@@ -214,6 +214,7 @@ function NotificationRow({
   const workflow = notification.type === "workflow.decision";
   const action = notification.body;
   const workflowAction = action === "Submit" || action === "Approve" || action === "Reject" || action === "Return" || action === "Cancel"
+    || action === "Claim" || action === "Release" || action === "Remind" || action === "Escalate" || action === "Revise"
     ? t(`workflow.${action}`) : action;
   const sla = notification.type === "ticket.sla";
   const title = sla ? t("sla.title") : notification.title;

@@ -45,5 +45,10 @@
   "badge.titleUnread_many": "{{count, number}} رسالة محادثة غير مقروءة",
   "sla.title": "تجاوز مهلة خدمة التذكرة",
   "sla.FirstResponse": "أول استجابة",
-  "sla.Resolution": "الحل"
+  "sla.Resolution": "الحل",
+  "workflow.Claim": "حُجزت المهمة",
+  "workflow.Release": "حُرّر حجز المهمة",
+  "workflow.Remind": "حان موعد المراجعة",
+  "workflow.Escalate": "صُعّد الطلب المتأخر",
+  "workflow.Revise": "صُحّح طلب الشراء"
 }
