@@ -22,7 +22,7 @@ Use a requester with an active unit grant and a separate reviewer with `Permissi
 
 Request a purchase of OMR 12.750. Confirm a reviewer must explain a rejection and that the decision appears in history.
 
-The date follows the browser calendar. A late request stays open. The currency code is checked for shape only. Approval initiates no payment.
+A late request stays open. The stage time zone defaults to Asia/Muscat. Currency codes are validated for shape only. Approval initiates no payment.
 
 ## Handbook
 
@@ -33,3 +33,7 @@ Build the local handbook with `npm install --ignore-scripts` then `npm run docs:
 [Competitor research](docs/research/competitors.md) · [Verification status](docs/TEST-EVIDENCE.md) · [GhaylStack 1.1.0](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b)
 
 Keep the original LICENSE, NOTICE, third-party notices and font licenses with redistributed source.
+
+## Review build
+
+Use `codex/flow-release` for the private candidate. Read [progress](PROGRESS.md), the [release checklist](RELEASE-CHECKLIST.md) and [verification record](docs/TEST-EVIDENCE.md). Both migrations are checked in. Test only with synthetic records until deployment gates pass.

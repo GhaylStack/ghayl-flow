@@ -14,7 +14,7 @@ npm run build --prefix clients/dashboard
 npm run lint --prefix clients/dashboard
 cd clients/dashboard
 npx --no-install playwright install chromium
-npm run test:e2e -- --project=chromium tests/workflows/flow.spec.ts
+npm run test:e2e -- --project=chromium tests/workflows/
 ```
 
 يُنفذ الأمران الأخيران داخل مجلد لوحة المؤسسة. تحاكي اختبارات Playwright استجابات الخادم. للتحقق من الحفظ الفعلي شغّل اختبارات التكامل وكرّر الخطوات في [التطبيق المحلي](quickstart.md).
@@ -26,3 +26,7 @@ npm run test:e2e -- --project=chromium tests/workflows/flow.spec.ts
 3. أعد التحميل بعد إعادة تشغيل الخادم. اختبر اتجاه العربية والإنجليزية والمظهرين وعرض الهاتف ومؤشر التركيز بلوحة المفاتيح.
 
 وثّق معرّف النسخة ورابط التشغيل والنتائج والفحوص المتجاوزة. يعرض الدليل أوامر الاختبار والسلوك المتوقع. تحقّق من النتائج في [GitHub Actions](https://github.com/GhaylStack/ghayl-flow/actions).
+
+## جلستان حيتان في المتصفح
+
+بعد تثبيت Chromium شغّل `node scripts/check-live-flow.mjs` من جذر المستودع على بيئة Aspire محلية مؤقتة ببيانات تجريبية وشهادة تطوير موثوقة. ينشئ الفحص وحدة وصلاحية ومسارًا وطلبًا تجريبيًا في Acme. يستخدم عميل اللوحة للإعداد ثم جلستين منفصلتين للتقديم بالعربية، ويتحقق من منع الرفض بلا سبب، ثم يعتمد بالإنجليزية ويعيد تحميل السجل العربي. توقّع أربعة أحداث. لا تشغّله على بيانات العمل.

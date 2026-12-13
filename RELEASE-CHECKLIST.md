@@ -1,0 +1,16 @@
+# Release checklist · قائمة قبول الإصدار
+
+Private review only. هذه نسخة مراجعة خاصة ولا تُعد موافقة على الإصدار.
+
+- [x] Detached source, pinned commit, notices, fonts and lockfiles present.
+- [x] Two additive Workflows migrations reviewed and applied with DbMigrator. Repeat apply and EF model check completed.
+- [x] Linux Release build, architecture, unit, focused HTTP, PostgreSQL and RustFS fixtures. Local results in [TEST-EVIDENCE](docs/TEST-EVIDENCE.md).
+- [x] Arabic and English UI, dark and light mocked tests, live requester and reviewer, database outage and recovery.
+- [x] Rehearsed logical database restore and compared ordered synthetic records.
+- [x] Regenerated bilingual handbook and tested local search.
+- [ ] Latest revision on clean Windows Docker Desktop. The older Windows report covers 413f060 alone.
+- [ ] Repeat stock Linux startup without local image wiring. Verify organization-specific time zones, large queues, expired claims and job throughput under realistic load.
+- [ ] Complete assistive technology and contrast audit. Verify off-host recovery with object storage, per-tenant backup policy, operational logs, secret rotation and rollback.
+- [ ] Coordinator to verify all P0/P1 scenarios in [scope PR](https://github.com/GhaylStack/ghayl-flow/pull/1), runner availability, Product CI on the exact reviewed commit, release authorization and deployment separately.
+
+تبقى تجربة النسخة الأخيرة على ويندوز ولينكس دون تعديلات، واختبارات الحمل والإتاحة واستعادة مخزن الملفات، واعتماد المنسق لنتائج CI والإصدار والنشر. لا تعني علامة النجاح المحلية اجتياز بوابات الإصدار.

@@ -1,6 +1,6 @@
 # Known limitations
 
-The date follows the browser calendar. A late request stays open. The currency code is checked for shape only. Approval initiates no payment.
+A late request stays open. The stage time zone defaults to Asia/Muscat. Currency codes are validated for shape only. Approval initiates no payment.
 
 ## Access boundary
 
@@ -13,3 +13,7 @@ The dashboard shows up to 100 recent personal records. Check authorization for e
 The browser tests use simulated HTTP responses. Verify real persistence, access denial, backups and recovery in your environment before handling operational records.
 
 [Testing](testing.md) · [Roadmap](roadmap.md)
+
+## Operational limits
+
+Unanimity supports two named seats. Role and unit queues resolve live membership. A claim can expire while the page is open. Refresh before acting on old details. The assignment display uses identifiers. Set an IANA zone on each stage. If a retired version is unavailable to the personal list, its summary falls back to Muscat. Deadlines never complete purchases. Neither an external mail delivery guarantee nor payment processing is included.

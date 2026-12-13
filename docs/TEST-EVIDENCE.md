@@ -1,34 +1,85 @@
-# Ghayl Flow verification record
+# Ghayl Flow · Verification record · 2026-12-13
 
-[Actions](https://github.com/GhaylStack/ghayl-flow/actions) · [English procedure](en/testing.md) · [إجراءات التحقق](ar/testing.md)
+[Review PR #2](https://github.com/GhaylStack/ghayl-flow/pull/2) · [Progress](../PROGRESS.md) · [Release checklist](../RELEASE-CHECKLIST.md)
 
-This file lists the evidence required for a candidate commit. No CI outcome is asserted here. Check the run for that exact commit and record failed or skipped jobs separately.
+## نطاق النتائج
 
-لا يثبت وجود أوامر الاختبار نجاحها. طابق معرّف النسخة مع تشغيل GitHub Actions وأرفق النتائج الفعلية وسجّل أي إخفاق أو تخطٍّ.
+نسخة التطبيق المختبرة على لينكس هي [2120832](https://github.com/GhaylStack/ghayl-flow/commit/2120832f946590c5b87d7042c919dff704e641c5). يقتصر التحديث اللاحق على الأدلة والتوثيق ومولّد الموقع وملفاته. نجح البناء بلا أخطاء أو تحذيرات ونجح ٨ اختبارات وحدة و٦٤ اختبار معمارية و١٠ اختبارات HTTP مركّزة. لا تُجمع المجموعة المركّزة مع الاختبارات الموسعة المتداخلة. اختبارات Chromium الثمانية عشر تحاكي الشبكة. نجحت رحلة حية منفصلة بجلستين، إحداهما عربية والأخرى إنجليزية.
 
-| Check | Evidence to retain |
-| --- | --- |
-| Foundation | Pinned commit `8de49efb83121816f5842628946ce6a6096fc94b`, prepared solution and reviewed `ProductFlowRecords` migration |
-| Domain | Release build, architecture report and `Workflows.Tests` results |
-| Persistence | Docker-backed integration report with `FullyQualifiedName~WorkflowTests.Flow_` and tenant isolation results |
-| Browser | Chromium report and screenshots for `tests/workflows/flow.spec.ts`. HTTP is mocked. |
-| Deployment | PostgreSQL upgrade, restart, second migration and backup restoration with synthetic records |
+أبلغ المراجع المستقل عن نجاح ٥ من ٥ للوحدة و٥ من ٥ للتكامل الفعلي على ويندوز **للنسخة 413f060 فقط**. يلزم إعادة التحقق من النسخة الحالية. تعذّر تخصيص مشغلات GitHub بسبب الفوترة بحسب المنسق. لم يحصل دمج أو نشر.
 
-## Live acceptance
+## Baselines and provenance
 
-Request a purchase of OMR 12.750. Confirm a reviewer must explain a rejection and that the decision appears in history.
+- Base `915ccdb`. Both [Prepare foundation](https://github.com/GhaylStack/ghayl-flow/actions/runs/49101420338) and [Product CI](https://github.com/GhaylStack/ghayl-flow/actions/runs/49101420247) reported failure. The coordinator confirmed a billing or spending limit before runner allocation. No success inferred. The current workflow listens for PRs to main and pushes to main or build/initial-foundation. This draft targets build/initial-foundation from codex/flow-release.
+- Linux, .NET SDK 11.0.101, Node 26.14.0, Docker 29.9.2, PostgreSQL 18.7 Alpine and RustFS 1.0.7. Source [8de49ef](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b), template 1.1.0. The local pack and generation copied 2,995 files without replacing overlays. LICENSE and NOTICE matched the upstream checkout byte for byte.
+- Independent Windows QA at [413f060](https://github.com/GhaylStack/ghayl-flow/commit/413f06014526f9263f7d846226745a051c1232fc) only, reported by the reviewer. SDK 11.0.101 with Docker PostgreSQL 18.7 and RustFS 1.0.7. Workflows.Tests 5/5, filtered live HTTP 5/5. No later Windows run confirmed.
 
-اطلب شراءً بقيمة 12.750 ريال عُماني وتحقّق من اشتراط سبب للرفض وظهور القرار في السجل.
+## Linux commands and observed outcomes
 
 ```sh
-dotnet build src/GhaylFlow.slnx -c Release -warnaserror
-dotnet test src/Tests/Workflows.Tests/Workflows.Tests.csproj -c Release
-dotnet test src/Tests/Architecture.Tests/Architecture.Tests.csproj -c Release
-dotnet test src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --filter "FullyQualifiedName~WorkflowTests.Flow_"
-npm ci --prefix clients/dashboard
-npm run build --prefix clients/dashboard
-npm run lint --prefix clients/dashboard
-cd clients/dashboard
-npx --no-install playwright install chromium
-npm run test:e2e -- --project=chromium tests/workflows/flow.spec.ts
+python3 scripts/bootstrap-foundation.py ../starter
+python3 scripts/integrate-product.py
+python3 scripts/validate-repository.py
+python3 scripts/prepare-migrations.py
+python3 .github/scripts/check-product.py
+dotnet restore src/GhaylFlow.slnx
+dotnet build src/GhaylFlow.slnx -c Release --no-restore -warnaserror
+for p in Workflows.Tests Architecture.Tests; do
+  dotnet test "src/Tests/$p/$p.csproj" -c Release --no-build --results-directory "$PWD/TestResults" --logger "trx;LogFileName=$p.trx"
+done
+dotnet test src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~WorkflowTests.Flow_' --results-directory "$PWD/TestResults" --logger 'trx;LogFileName=Integration.Tests.trx'
+python3 .github/scripts/check-product.py --results
+dotnet test src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~Tests.Workflows.|FullyQualifiedName~Tests.Sessions.|FullyQualifiedName~Tests.Files.|FullyQualifiedName~Tests.Health.'
 ```
+
+The generator and migration preparation skipped existing owned source on repeat. Initial EF metadata failed with NETSDK1004. Preparation now restores the solution first. The new partial classes use the project naming convention, retaining the timestamped migration IDs. After resolving an overlapping build file lock, the serial Release build reported 0 warnings and 0 errors.
+
+| Suite | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Workflows.Tests | 8 | 0 | 0 |
+| Architecture.Tests | 64 | 0 | 0 |
+| Focused HTTP, database and worker | 10 | 0 | 0 |
+| Extended workflows, sessions, files, health (includes focused tests) | 119 | 0 | 0 |
+
+The focused tests cover submission retries, tenant and unit denial, early decisions, correction history, group races, expiry caps, revocation, two-person decisions and repeated scans. They reject a requester in either named seat, verify the supervisor has read-only access after escalation and deny repeated alerts. The extended session includes file upload, visibility and private workflow attachments. Local TRX files passed the repository checker. No hosted artifact is claimed.
+
+## Browser and dependencies
+
+```sh
+for app in admin dashboard; do
+  npm ci --prefix clients/$app --no-audit
+  npm run build --prefix clients/$app
+  npm run lint --prefix clients/$app
+  npm audit --prefix clients/$app --json
+done
+npm audit --json
+dotnet list src/GhaylFlow.slnx package --vulnerable --include-transitive --no-restore
+(cd clients/dashboard && npx --no-install playwright install chromium)
+(cd clients/dashboard && npm run test:e2e -- --workers=2 --project=chromium tests/workflows/)
+```
+
+Both clients built. ESLint recorded zero errors, 8 admin warnings and 12 dashboard warnings. The admin checks ran during initial preparation, with no subsequent admin changes. npm reported zero known vulnerabilities at the root and in each client. The NuGet check during preparation reported no vulnerable packages across 62 projects. These are point-in-time dependency results.
+
+Chromium passed 18/18 mocked tests including 12 combinations of language, light/dark and width (360, 768, 1440 pixels), two notice checks and four shared workflow tests. A label collision was fixed using the exact accessible name. Checked keyboard submission, direction and horizontal fit. SignalR negotiation warnings occurred in the mocked shell. Visual spot checks used mobile Arabic dark and English light screenshots. A full accessibility audit remains open.
+
+## Live services and recovery
+
+- A separate checkout of 1d0e896 ran `bash run-local.sh`. Both npm installs and Aspire started. Stock Docker builds could not reach Alpine and Go repositories from inside this cloud network. Rebuilt the pinned Dockerfile stages using temporary BuildKit CA mounts, the configured proxy and its host mapping. All four images built with package updates and certificate checks. A scratch AppHost at 425a2f4 referenced these local images. No change to the committed launch configuration. The unmodified clean start remains unverified.
+- DbMigrator and demo seeding finished. The live stack returned 200 and 16 healthy checks at `/health/ready`. An unauthenticated Flow GET returned 401. Chromium used a test-only exception scoped to the localhost development certificate's public key. Two Acme sessions, a basic requester and an administrator, created an OMR 12.750 purchase in the RTL dashboard and approved it in English. The saved `node scripts/check-live-flow.mjs` passed again at 2120832 with this local browser configuration. It uses the real API for setup and the browser for both decisions and verification. On a machine with a trusted development certificate use the command directly.
+- During the earlier live journey, stopping only the synthetic Aspire PostgreSQL container returned HTTP 503 on readiness and 200 on liveness. Starting it again returned readiness to 200. A new requester session read amount 12.75, Approved, and Create → Submit → Queue → Approve. This tested the database restart, not an independent Windows or multi-host deployment.
+- In a separate disposable database, an older migrator binary initially lacked the product table. After rebuilding, ran `dotnet run --project src/Host/GhaylFlow.DbMigrator -c Release --no-build -- apply` twice for each upgrade. Confirmed both `20261213111533_ProductFlowRecords` and `20261213112137_FlowCorrectionsAndDeadlines` in migration history. Repeat apply completed without additional changes. EF tool 11.0.0 warned about runtime 11.0.1. The following check found no pending model changes.
+
+```sh
+dotnet ef migrations has-pending-model-changes --project src/Host/GhaylFlow.Migrations.PostgreSQL --startup-project src/Host/GhaylFlow.Api --context WorkflowsDbContext --configuration Release --no-build
+docker exec flowpg pg_dump -U postgres -Fc flowtest > ../flow.dump
+docker exec flowpg createdb -U postgres restored
+docker exec -i flowpg pg_restore -U postgres --exit-on-error -d restored < ../flow.dump
+```
+
+Restored into an isolated database on the same PostgreSQL server. Matching counts and MD5 of ordered row JSON for 1 synthetic definition, 10,000 requests, 10,000 purchases and 10,000 decisions. A single EXPLAIN ANALYZE purchase lookup using tenant and request ID selected IX_Purchases_TenantId_RequestId and executed in 0.039 ms on warm data. This is a lookup measurement only. No capacity or latency percentile claim.
+
+## Handbook
+
+`npm ci --ignore-scripts --no-audit --no-fund`, `node scripts/build-docs.mjs` and `python3 scripts/validate-repository.py` passed. There are 18 articles, 22 HTML pages including indexes, and 488 local references resolved. Ctrl+K searches for escalation and التصعيد opened results at 360 px with no horizontal overflow. Tajawal fonts, OFL and source notices are present.
+
+نجح ١١٩ اختبار تكامل موسعًا، تشمل المجموعة المركّزة. سجّل الفحص ١٨ حالة متصفح بالمحاكاة. أُعيدت قاعدة تجريبية على الخادم نفسه وتطابقت القيم لعشرة آلاف طلب ومشترياتها وقراراتها. نجح تشغيل الخدمات محليًا بصور مبنية بإعدادات الثقة الخاصة ببيئة الاختبار. ما زالت تجربة التشغيل الافتراضية دون تعديل واستعادة المرفقات خارج الخادم واختبارات الحمل واعتماد البوابات مطلوبة.

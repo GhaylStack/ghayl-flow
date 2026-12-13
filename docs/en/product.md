@@ -16,14 +16,18 @@ Filter the latest 100 personal records on the page. Open a record for attachment
 - GET `/api/v1/workflows/flow` lists personal records. Pass `?requestId=<UUID>` for a single authorized record.
 - `Modules.Workflows/Features/v1/CreatePurchase/` writes the Purchase and workflow request under the same transaction. The record ID is the workflow source ID. The tenant and request IDs form a composite foreign key. Workflow decisions use an expected revision.
 
-## Deployment and verification
+## Configure a path
 
-The integration script updates the generated Workflows module, its context and dashboard. Generate and inspect `ProductFlowRecords` using `scripts/migration-plan.json` before deployment. Back up the affected tenant databases, then use DbMigrator on disposable tenants. Check repeat migration and restoration before rollout. Restore application and database together if rollback is needed.
+Open **Approval paths** with `Permissions.Workflows.ManageDefinitions` for the unit. Set the English name and optional Arabic label of each step. Choose a named reviewer or a unit or role for first response. Adding a distinct second named reviewer requires both votes. A single rejection ends the request. Use a separate supervisor for escalation. Activate the saved revision. The draft keeps its selected version when a new one is published.
 
-`PurchaseTests.cs` covers input validation. `FlowRecordTests.cs` covers concurrent retries, conflicting payloads, reserved source identifiers and cross-tenant denial. `tests/workflows/flow.spec.ts` uses mocked HTTP responses. The scripts passed repeat-application checks on renamed source excerpts. Client syntax was parsed. Compilation, migrations, integration and browser runs require separate CI evidence.
+At submission the server checks named reviewers across all steps. If a reviewer or supervisor is the requester, cancel the draft and select another path. For delegated coverage, the grantor needs both Approve and Delegate in the unit. Coverage starts inclusively and ends exclusively. A group member can claim a task for up to 30 minutes. Revocation releases a delegated claim immediately. The task list returns 25 eligible rows per page in deadline order.
 
-## Boundaries
+## Decisions and corrections
 
-The browser compares the due date with its local calendar. A late request remains open. Currency validation checks shape only. Monetary transfers, reminders, automatic escalation and parallel approvals are outside this slice.
+POST `/api/v1/workflows/requests/act` with `id`, `expectedRevision`, `action`, an optional `delegationId` and `comment`. On conflict reload the request before deciding again. Use `Claim` and `Release` on shared steps. Explain both `Reject` and `Return`. After a return only the requester can save changed values with `Revise` and a `correction` object containing `subject`, `amount`, `currency` and `due`. Check the prior values in history. Submit the revised draft to restart at step one. Cancellation leaves the history intact.
 
-[Competitor research and proposed roadmap](../research/competitors.md)
+## Deadlines
+
+Set the stage’s IANA time zone, for example `Asia/Muscat`. When Hangfire is available the minute job scans up to 50 due items per active tenant per run. A reminder becomes due at local midnight on the due date. Escalation becomes due the following day. Automatic recipients require active unit membership and scope. If no eligible recipient is available, the job retries later. A supervisor with current approval scope can read the escalated record. Escalation alone grants no vote. Manual and automatic notices share the same step history for deduplication. Timeouts never grant consent.
+
+[Deployment](deployment.md) · [Limits](known-limitations.md) · [Competitor research](../research/competitors.md)

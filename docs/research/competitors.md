@@ -44,3 +44,7 @@ Use an Arabic-first inbox with طلباتي, بانتظار موافقتي and �
 Directory membership, reassignment after staff departure and audit retention require operator policies. Fail closed on missing assignees and surface the blocked request to an authorized operator. Persist transitions transactionally before enabling background notifications. This scope makes no BPMN interoperability or electronic signature assurance claims.
 
 Use the linked documentation as behavioral evidence only. No third-party engine, connector code, UI assets or templates are proposed for redistribution. Review the exact edition, version and redistribution terms separately before embedding any engine.
+
+## Source review · 2026-12-13
+
+Rechecked Microsoft's approval options and Camunda's distinction between follow-up and due dates at the links above. The hosted n8n page returned HTTP 403 in this environment. The [official Wait node documentation source](https://github.com/n8n-io/n8n-docs/blob/main/docs/integrations/builtin/core-nodes/n8n-nodes-base.wait.md) describes database-backed waits and webhook resumption. Flow persists the human decision separately from reminders and escalation. No vendor runtime was installed or evaluated.

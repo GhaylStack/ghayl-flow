@@ -7,7 +7,7 @@ Run the local stack and open the organization dashboard with a test tenant.
 .NET SDK 11.0.101 · Node.js 26.14.0 · Docker (Linux) · Git
 
 ```sh
-git clone https://github.com/GhaylStack/ghayl-flow.git
+git clone --branch codex/flow-release https://github.com/GhaylStack/ghayl-flow.git
 cd ghayl-flow
 dotnet --version
 node --version

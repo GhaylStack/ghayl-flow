@@ -6,9 +6,9 @@ Only the current workflow is in scope for this development build. Later steps ar
 
 Request a purchase of OMR 12.750. Confirm a reviewer must explain a rejection and that the decision appears in history.
 
-## P1 · Next experiment
+## P1 · Remaining checks
 
-Test parallel approvals and delegation expiry with competing decisions.
+Rehearse concurrent claims, two-person approvals, revoked delegations and repeat deadline delivery against the Windows candidate. Measure large group queues and check accessibility with assistive technology.
 
 ## P2 · Further evaluation
 

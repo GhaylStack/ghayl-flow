@@ -141,4 +141,3 @@
   const params = new URLSearchParams(location.search);
   if (params.has('q') || params.has('search')) openSearch(params.get('q') || '');
 })();
-
