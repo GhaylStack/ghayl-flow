@@ -16,3 +16,9 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 - [ ] Coordinator to verify all P0/P1 scenarios in [scope PR](https://github.com/GhaylStack/ghayl-flow/pull/1), runner availability, Product CI on the exact reviewed commit, release authorization and deployment separately.
 
 تبقى تجربة النسخة الأخيرة على ويندوز ولينكس دون تعديلات، واختبارات الحمل والإتاحة واستعادة مخزن الملفات، واعتماد المنسق لنتائج CI والإصدار والنشر. لا تعني علامة النجاح المحلية اجتياز بوابات الإصدار.
+
+
+## Windows review · 567aa92
+
+- [x] Release build, both clients, scoped tests, authenticated bilingual smoke and isolated database inventory restore. [Evidence](docs/TEST-EVIDENCE.md)
+- [ ] Confirm clean-host startup, full P0/P1 journeys, production recovery, off-host recovery, accessibility, performance and CI at the final candidate.

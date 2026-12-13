@@ -34,3 +34,8 @@ dotnet build src/GhaylFlow.slnx -c Release --no-restore -warnaserror
 ```
 
 Continue with the exact test commands in the evidence file. On a clean Windows Docker host use `run-local.cmd`. On Linux use `bash run-local.sh`. Supply trusted network access inside Docker builds. Keep the signed package updates, pinned image digests and TLS checks intact. Verify `/health/ready`, run the live smoke in a disposable environment and attach results to the coordinator's review. Product CI must run against the candidate after runner allocation is available. No release or deployment is authorized by this checkpoint.
+
+
+## Windows checkpoint · 567aa92
+
+Release build, 11/11 unit, 64/64 architecture, 11/11 product HTTP and 106/106 additional HTTP tests passed. Chromium mocked suite, 14 passed. Connected login passed in both languages. See [test evidence](docs/TEST-EVIDENCE.md). Resume with clean Windows startup, data-preserving recovery, paired off-host recovery and remaining scope scenarios. Keep the draft open.
