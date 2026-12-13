@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GhaylFlow.Modules.Workflows.Contracts.v1;
 using GhaylFlow.Modules.Workflows.Domain;
 using Mediator;
@@ -26,10 +27,12 @@ public sealed class CreatePurchaseCommandHandler(WorkflowWriter writer) : IComma
             {
                 var existing = await db.Requests.AsNoTracking().SingleAsync(r => r.TenantId == tenant &&
                     r.Id == previous.RequestId, ct).ConfigureAwait(false);
-                if (existing.VersionId != path.Id || existing.RequesterId != actor || existing.Subject != command.Subject.Trim() ||
-                    previous.Amount != command.Amount ||
-                    previous.Currency != command.Currency ||
-                    previous.Due != command.Due)
+                var snapshot = await db.Decisions.Where(d => d.RequestId == existing.Id && d.Action == "Revise")
+                    .OrderBy(d => d.Revision).Select(d => d.PriorPurchase).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+                var original = snapshot is null ? new PurchaseValues(existing.Subject, previous.Amount, previous.Currency, previous.Due)
+                    : JsonSerializer.Deserialize<PurchaseValues>(snapshot);
+                if (existing.VersionId != path.Id || existing.RequesterId != actor ||
+                    original != new PurchaseValues(command.Subject.Trim(), command.Amount, command.Currency, command.Due))
                     throw WorkflowWriter.Conflict();
                 return existing.Id;
             }

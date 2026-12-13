@@ -12,12 +12,30 @@ public sealed class ListWorkflowTasksQueryHandler(WorkflowsDbContext db, Workflo
         ArgumentNullException.ThrowIfNull(query);
         _ = access.Tenant;
         var result = new List<WorkflowRequestDto>();
-        var pending = await (from request in db.Requests.AsNoTracking() join path in db.Definitions.AsNoTracking()
-            on request.VersionId equals path.Id where request.Status == "Pending" orderby request.Id
-            select new { request, path }).ToListAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var row in pending)
-            if (await access.ResolveAsync(access.Actor, row.request, WorkflowProjection.Definition(row.path), null, cancellationToken).ConfigureAwait(false) is not null)
-                result.Add(WorkflowProjection.Request(row.request));
+        if (query.Page is < 1 or > 10000) throw WorkflowWriter.Conflict();
+        int skip = (query.Page - 1) * 25;
+        var pending = from request in db.Requests.AsNoTracking()
+            join path in db.Definitions.AsNoTracking() on request.VersionId equals path.Id
+            join purchase in db.Purchases.AsNoTracking() on request.Id equals purchase.RequestId into purchases
+            from purchase in purchases.DefaultIfEmpty()
+            where request.Status == "Pending"
+            orderby purchase.Due, request.Id
+            select new { request, path, Due = (DateOnly?)purchase.Due };
+        int offset = 0;
+        while (result.Count < 25)
+        {
+            var batch = await pending.Skip(offset).Take(100).ToListAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var row in batch)
+            {
+                if (await access.ResolveAsync(access.Actor, row.request, WorkflowProjection.Definition(row.path), null, cancellationToken)
+                    .ConfigureAwait(false) is null) continue;
+                if (skip > 0) { skip--; continue; }
+                result.Add(WorkflowProjection.Request(row.request) with { Due = row.Due });
+                if (result.Count == 25) break;
+            }
+            if (batch.Count < 100) break;
+            offset += batch.Count;
+        }
         return result;
     }
 }

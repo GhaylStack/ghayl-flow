@@ -15,6 +15,7 @@ public sealed class WorkflowDecision : AggregateRoot<Guid>, IAuditableEntity
     public Guid ActorId { get; internal set; }
     public Guid? GrantorId { get; internal set; }
     public Guid? DelegationId { get; internal set; }
+    public string? PriorPurchase { get; internal set; }
     public string? Comment { get; internal set; }
     public DateTimeOffset At { get; internal set; }
     public DateTimeOffset CreatedOnUtc { get; internal set; }

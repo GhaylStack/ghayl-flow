@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GhaylFlow.Framework.Core.Exceptions;
 using GhaylFlow.Modules.Workflows.Contracts.v1;
 using Mediator;
@@ -18,7 +19,25 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
             var version = await db.Definitions.SingleAsync(d => d.Id == request.VersionId, cancellationToken).ConfigureAwait(false);
             var path = WorkflowProjection.Definition(version);
             var step = path.Steps[request.Step];
-            if (command.Action is "Remind" or "Escalate")
+            int priorStep = request.Step;
+            if (command.Action == "Revise")
+            {
+                if (command.DelegationId.HasValue || !await writer.Access.OwnerAsync(request, cancellationToken).ConfigureAwait(false))
+                    throw new ForbiddenException();
+                if (request.SourceType != "GhaylFlow" || request.Status != "Returned" ||
+                    request.Revision != command.ExpectedRevision || command.Correction is not { } correction)
+                    throw WorkflowWriter.Conflict();
+                var purchase = await db.Purchases.SingleAsync(x => x.RequestId == request.Id, cancellationToken).ConfigureAwait(false);
+                var original = new PurchaseValues(request.Subject, purchase.Amount, purchase.Currency, purchase.Due);
+                var revised = correction with { Subject = correction.Subject.Trim() };
+                if (original == revised) throw WorkflowWriter.Conflict();
+                request.Subject = revised.Subject;
+                purchase.Amount = revised.Amount;
+                purchase.Due = revised.Due;
+                purchase.Currency = revised.Currency;
+                writer.Record(request, "Revise", "Draft", command.Comment, priorPurchase: JsonSerializer.Serialize(original));
+            }
+            else if (command.Action is "Remind" or "Escalate")
             {
                 if (command.DelegationId.HasValue || !await writer.Access.OwnerAsync(request, cancellationToken).ConfigureAwait(false))
                     throw new ForbiddenException();
@@ -26,7 +45,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                     throw WorkflowWriter.Conflict();
                 var due = await db.Purchases.Where(x => x.RequestId == request.Id).Select(x => x.Due)
                     .SingleAsync(cancellationToken).ConfigureAwait(false);
-                var today = DateOnly.FromDateTime(writer.Now.ToOffset(TimeSpan.FromHours(4)).DateTime);
+                var today = FlowDeadlines.Today(writer.Now, step);
                 var queued = await db.Decisions.Where(x => x.RequestId == request.Id && x.Action == "Queue")
                     .MaxAsync(x => x.Revision, cancellationToken).ConfigureAwait(false);
                 if (today < due || await db.Decisions.AnyAsync(x => x.RequestId == request.Id && x.Step == request.Step &&
@@ -36,6 +55,8 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                     supervisor == request.RequesterId || !await writer.Access.HasAsync(supervisor, request.UnitId,
                         Contracts.WorkflowPermissions.Approve, cancellationToken).ConfigureAwait(false)))
                     throw WorkflowWriter.Conflict();
+                request.NextNoticeAt = command.Action == "Remind" && step.EscalationId.HasValue
+                    ? FlowDeadlines.Start(due.AddDays(1), step) : null;
                 writer.Record(request, command.Action, "Pending", command.Comment);
             }
             else if (command.Action is "Submit" or "Cancel")
@@ -45,6 +66,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 if (request.Revision != command.ExpectedRevision) throw WorkflowWriter.Conflict();
                 if (command.Action == "Submit" && request.Status is "Draft" or "Returned")
                 {
+                    if (request.Status == "Returned" && request.SourceType == "GhaylFlow") throw WorkflowWriter.Conflict();
                     request.Step = 0;
                     writer.Record(request, "Submit", "Submitted", command.Comment);
                     writer.Record(request, "Queue", "Pending");
@@ -62,7 +84,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 }
                 var authority = await writer.Access.ResolveAsync(writer.Access.Actor, request, path, command.DelegationId, cancellationToken)
                     .ConfigureAwait(false) ?? throw new ForbiddenException();
-                if (request.SourceType == "GhaylFlow" && command.Action == "Reject" && string.IsNullOrWhiteSpace(command.Comment))
+                if (request.SourceType == "GhaylFlow" && command.Action is "Reject" or "Return" && string.IsNullOrWhiteSpace(command.Comment))
                     throw WorkflowWriter.Conflict();
                 if (command.Action is "Claim" or "Release")
                 {
@@ -99,6 +121,13 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
             {
                 request.FirstActor = request.FirstApproval = request.ClaimedBy = null;
                 request.ClaimUntil = null;
+            }
+            if (request.Status != "Pending") request.NextNoticeAt = null;
+            else if (request.SourceType == "GhaylFlow" && (command.Action == "Submit" || priorStep != request.Step))
+            {
+                var due = await db.Purchases.Where(x => x.RequestId == request.Id).Select(x => x.Due)
+                    .SingleAsync(cancellationToken).ConfigureAwait(false);
+                request.NextNoticeAt = FlowDeadlines.Start(due, path.Steps[request.Step]);
             }
             await writer.NotifyAsync(request, version, command.Action, cancellationToken).ConfigureAwait(false);
             return request.Id;

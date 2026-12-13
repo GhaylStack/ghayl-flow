@@ -16,7 +16,7 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213111533_ProductFlowRecords";
+    public override string LastMigrationId => "20261213112137_FlowCorrectionsAndDeadlines";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -160,6 +160,9 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset?>("LastModifiedOnUtc")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("PriorPurchase")
+                    .HasColumnType("text");
 
                 b.Property<Guid>("RequestId")
                     .HasColumnType("uuid");
@@ -330,6 +333,9 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("LastModifiedOnUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTimeOffset?>("NextNoticeAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<Guid>("RequesterId")
                     .HasColumnType("uuid");
 
@@ -365,6 +371,8 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("TenantId", "NextNoticeAt");
 
                 b.HasIndex("TenantId", "RequesterId");
 

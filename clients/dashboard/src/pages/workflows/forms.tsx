@@ -54,6 +54,8 @@ export function PathEditor({ initial, close }: { initial?: Definition; close: ()
         <label className="block">{t("stepArabic")}<Input dir="rtl" maxLength={160} value={step.arabicName ?? ""} onChange={e => update({ ...step, arabicName: e.target.value })} /></label>
         <Choice label={t("assignee")} value={step.assigneeKind} options={(["User","Role","Unit"] as const).map(id => ({ id, name: t(id) }))}
           change={k => update({ ...step, assigneeKind: k as Step["assigneeKind"], coReviewerId: null, targetId: "" })} />
+        <label className="block">{t("zone")}<Input dir="ltr" maxLength={100} placeholder="Asia/Muscat" value={step.timeZone ?? ""}
+          onChange={e => update({ ...step, timeZone: e.target.value || null })} /></label>
         <Target step={step} update={update} />
         {step.assigneeKind === "User" && <fieldset><legend>{t("secondReviewer")}</legend>
           <UserPicker placeholder={t("secondReviewer")} value={step.coReviewerId ?? null} onChange={id => update({ ...step, coReviewerId: id })} /></fieldset>}

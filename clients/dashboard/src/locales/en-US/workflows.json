@@ -73,7 +73,7 @@
   "productNoPath": "No eligible approval path is active. Contact your unit administrator.",
   "productAmount": "Amount",
   "productCurrency": "Currency code",
-  "productReason": "Give a reason to reject a purchase.",
+  "productReason": "Give a reason to reject or return a purchase.",
   "productDue": "Due date",
   "productOverdue": "Overdue",
   "stepArabic": "Arabic step name",
@@ -85,5 +85,12 @@
   "Claim": "Claim for 30 minutes",
   "Release": "Release claim",
   "Remind": "Send reminder",
-  "Escalate": "Escalate overdue request"
+  "Escalate": "Escalate overdue request",
+  "zone": "Time zone (IANA)",
+  "prevPage": "Previous",
+  "nextPage": "Next",
+  "Revise": "Save corrections",
+  "prior": "Before correction",
+  "owner": "Current assignment",
+  "scheduler": "Deadline scheduler"
 }

@@ -35,14 +35,14 @@ public sealed class WorkflowWriter(WorkflowsDbContext db, WorkflowAccess access,
     }
 
     internal void Record(WorkflowRequest request, string action, string status, string? comment = null,
-        WorkflowAccess.Authority? authority = null)
+        WorkflowAccess.Authority? authority = null, string? priorPurchase = null)
     {
         request.Status = status;
         request.Revision++;
         db.Decisions.Add(new WorkflowDecision
         {
             TenantId = access.Tenant, RequestId = request.Id, Revision = request.Revision, Step = request.Step,
-            Action = action, Status = status, At = Now, ActorId = access.Actor, GrantorId = authority?.Grantor,
+            PriorPurchase = priorPurchase, Action = action, Status = status, At = Now, ActorId = access.Actor, GrantorId = authority?.Grantor,
             DelegationId = authority?.Delegation, Comment = comment?.Trim()
         });
     }

@@ -55,14 +55,20 @@ function NewRequest({ close }: { close: () => void }) {
 
 function Requests({ tasks }: { tasks: boolean }) {
   const { t } = useTranslation("workflows");
-  const rows = useWorkflow<RequestRow[]>(tasks ? "tasks" : "requests");
+  const [page, setPage] = useState(1);
+  const rows = useWorkflow<RequestRow[]>(tasks ? page === 1 ? "tasks" : "tasks?page=" + page : "requests");
   const [creating, setCreating] = useState(false);
   return <>{!tasks && <Button onClick={() => setCreating(true)}>{t("newRequest")}</Button>}
     {!tasks && creating && <NewRequest close={() => setCreating(false)} />}
     {rows.error && <ErrorBand message={describe(rows.error)} />}
     <EntityListCard className="divide-y px-4">{rows.data?.map(r => <Link className="flex justify-between gap-2 py-4" key={r.id}
-      to={"/workflows/requests/"+r.id}><strong>{r.subject}</strong><span>{t(r.status)}</span></Link>)}
-      {!rows.data?.length && <p className="py-4">{t(rows.isPending ? "loading" : "empty")}</p>}</EntityListCard></>;
+      to={"/workflows/requests/"+r.id}><strong className="min-w-0 break-words"><bdi>{r.subject}</bdi></strong>
+      <span>{t(r.status)} {r.due && <time dir="ltr">{r.due}</time>}</span></Link>)}
+      {!rows.data?.length && <p className="py-4">{t(rows.isPending ? "loading" : "empty")}</p>}</EntityListCard>
+    {tasks && <div className="flex gap-2">
+      <Button variant="outline" disabled={page === 1 || rows.isPending} onClick={() => setPage(page - 1)}>{t("prevPage")}</Button>
+      <Button variant="outline" disabled={rows.data?.length !== 25} onClick={() => setPage(page + 1)}>{t("nextPage")}</Button>
+    </div>}</>;
 }
 
 function Attachment({ id }: { id: string }) {
@@ -90,6 +96,12 @@ function ClaimControl({ request }: { request: RequestRow }) {
   </div>;
 }
 
+function PriorPurchase({ snapshot }: { snapshot: string }) {
+  const { t } = useTranslation("workflows");
+  const prior = JSON.parse(snapshot) as { Subject: string; Amount: number; Currency: string; Due: string };
+  return <p>{t("prior")} · <bdi>{prior.Subject}</bdi> · <bdi dir="ltr">{prior.Amount} {prior.Currency} · {prior.Due}</bdi></p>;
+}
+
 function RequestDetails({ id }: { id: string }) {
   const { t } = useTranslation("workflows");
   const details = useWorkflow<Details>("requests/"+id);
@@ -101,22 +113,27 @@ function RequestDetails({ id }: { id: string }) {
   const { request: r, definition: d, history, attachments, canEdit, canDecide } = details.data;
   const editable = canEdit && (r.status === "Draft" || r.status === "Returned");
   const step = d.steps[r.step];
-  const actions: Action[] = [...(editable ? ["Submit" as const] : []), ...(canDecide ? ["Approve","Return","Reject"] as const : []),
+  const actions: Action[] = [...(editable && !(r.sourceType === "GhaylFlow" && r.status === "Returned") ? ["Submit" as const] : []), ...(canDecide ? ["Approve","Return","Reject"] as const : []),
     ...(editable || (canEdit && r.status === "Pending") ? ["Cancel" as const] : [])];
   return <><EntityListCard className="space-y-2 break-words p-4"><h2 className="text-lg font-semibold">{r.subject}</h2>
     <p>{t(r.status)} · {d.name} · {t("version")} {d.version}</p>
     <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i} aria-current={i === r.step && r.status === "Pending" ? "step" : undefined}><StepLabel step={s} /></li>)}</ol>
-    {r.sourceType === "GhaylFlow" ? <FlowDetails id={id} canNotify={canEdit && r.status === "Pending"} revision={r.revision} escalation={!!step?.escalationId} /> : r.sourceType && <p>{t("source")} · <bdi>{r.sourceType} / {r.sourceId}</bdi></p>}
+    {r.sourceType === "GhaylFlow" ? <FlowDetails id={id} canRevise={canEdit && r.status === "Returned"} timeZone={step?.timeZone}
+      notices={history.filter(h => h.step === r.step && h.revision > (history.findLast(e => e.action === "Queue")?.revision ?? 0)).map(h => h.action)}
+      canNotify={canEdit && r.status === "Pending"} revision={r.revision} escalation={!!step?.escalationId} /> : r.sourceType && <p>{t("source")} · <bdi>{r.sourceType} / {r.sourceId}</bdi></p>}
+    {r.status === "Pending" && step && <p>{t("owner")} · {t(step.assigneeKind)} · <bdi>{r.claimedBy || step.targetId}</bdi>
+      {step.coReviewerId && <> · <bdi>{step.coReviewerId}</bdi></>}</p>}
     {r.firstApproval && <p role="status">{t("oneVote")}</p>}
     {canDecide && step?.assigneeKind !== "User" && <ClaimControl request={r} />}
     {actions.length > 0 && <><Field id="workflow-comment" label={t("comment")}><Input id="workflow-comment" value={comment} maxLength={2000} onChange={e => setComment(e.target.value)} /></Field>
       <div className="flex flex-wrap gap-2">{actions.map(action => <Button variant={action === "Approve" || action === "Submit" ? "default" : "outline"}
-        key={action} disabled={write.isPending || (action === "Reject" && r.sourceType === "GhaylFlow" && !comment.trim())} onClick={() => write.mutate({ path: "requests/act",
+        key={action} disabled={write.isPending || ((action === "Reject" || action === "Return") && r.sourceType === "GhaylFlow" && !comment.trim())} onClick={() => write.mutate({ path: "requests/act",
           body: { id, expectedRevision: r.revision, action, comment } }, { onSuccess: () => setComment("") })}>{t(action)}</Button>)}</div></>}
     {write.error && <ErrorBand message={describe(write.error)} />}</EntityListCard>
     <EntityListCard className="divide-y px-4"><h2 className="py-3 font-medium">{t("history")}</h2>{history.map(h => <div key={h.revision} className="space-y-1 py-3">
-      <p>{t(h.action)} · {t(h.status)} · {t("step")} {h.step+1}</p><p className="text-sm text-muted-foreground">{t("actor")} · <bdi>{h.actorId}</bdi>
-      {h.grantorId && <> · {t("grantor")} · <bdi>{h.grantorId}</bdi></>} · <time dateTime={h.at}>{formatDateTimeMono(h.at)}</time></p>{h.comment && <p>{h.comment}</p>}
+      <p>{t(h.action)} · {t(h.status)} · {t("step")} {h.step+1}</p><p className="text-sm text-muted-foreground">{t("actor")} · <bdi>{h.actorId === "00000000-0000-0000-0000-000000000000" ? t("scheduler") : h.actorId}</bdi>
+      {h.grantorId && <> · {t("grantor")} · <bdi>{h.grantorId}</bdi></>} · <time dateTime={h.at}>{formatDateTimeMono(h.at)}</time></p>{h.comment && <p dir="auto">{h.comment}</p>}
+      {h.priorPurchase && <PriorPurchase snapshot={h.priorPurchase} />}
     </div>)}</EntityListCard>
     <EntityListCard className="space-y-2 p-4"><h2 className="font-medium">{t("attachments")}</h2>
       {attachments.map(file => <Attachment key={file} id={file} />)}

@@ -69,7 +69,7 @@ function Workspace() {
       {!filtered.length && <p role="status">{t("empty")}</p>}
       {filtered.map(row => <Link className="block space-y-1 border-t py-3" key={row.id} to={"/workflows/requests/" + row.request.id}>
         <div className="flex flex-wrap justify-between gap-2"><strong><bdi>{row.request.subject}</bdi></strong><span>{t(row.request.status)}</span></div>
-        <FlowSummary row={row} />
+        <FlowSummary row={row} timeZone={paths.data?.find(d => d.id === row.request.versionId)?.steps[row.request.step]?.timeZone} />
       </Link>)}
     </EntityListCard>
   </div>;

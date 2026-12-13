@@ -34,6 +34,7 @@ public sealed class WorkflowsDbContext(
         definitions.HasIndex(x => new { x.TenantId, x.FamilyId, x.Version }).IsUnique();
         definitions.HasIndex(x => new { x.TenantId, x.FamilyId }).HasFilter("\"Active\"").IsUnique();
         var requests = modelBuilder.Entity<WorkflowRequest>();
+        requests.HasIndex(x => new { x.TenantId, x.NextNoticeAt });
         requests.Ignore(x => x.DomainEvents);
         requests.Property(x => x.Revision).IsConcurrencyToken();
         requests.HasIndex(x => new { x.TenantId, x.RequesterId });

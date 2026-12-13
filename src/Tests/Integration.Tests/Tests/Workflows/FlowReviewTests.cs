@@ -1,3 +1,4 @@
+using GhaylFlow.Modules.Workflows.Features;
 using GhaylFlow.Modules.Workflows.Contracts.v1;
 using Integration.Tests.Infrastructure;
 using Integration.Tests.Infrastructure.Extensions;
@@ -69,5 +70,81 @@ public sealed partial class WorkflowTests
         (await ActAsync(winner, id, 4, "Release")).EnsureSuccessStatusCode();
         (await ActAsync(other, id, 5, "Approve")).EnsureSuccessStatusCode();
         (await DetailsAsync(admin, id)).Request.Status.ShouldBe("Approved");
+    }
+
+    [Fact]
+    public async Task Flow_only_owner_can_revise_and_requeue_with_original_submission_preserved()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var (a, emailA) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var (b, emailB) = await _scenario.CreateUserAsync(admin, P.Approve);
+        await ScopeAsync(admin, unit, a, P.Approve);
+        using var first = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
+        using var second = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
+        var path = new SaveWorkflowVersionCommand(null, unit, "Review", true,
+            [new("Manager", "User", a), new("Finance", "User", b)]);
+        (await admin.PostAsJsonAsync($"{Base}/definitions", path)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        await ScopeAsync(admin, unit, b, P.Approve);
+        var version = await PostAsync(admin, "definitions", path);
+        await PostAsync(admin, "definitions/activate", new { id = version });
+        var command = new CreatePurchaseCommand(version, Guid.NewGuid(), "Paper", 12.750m, "OMR", new DateOnly(2031, 1, 1));
+        var id = await PostAsync(admin, "flow", command);
+        (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(second, id, 3, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(first, id, 3, "Approve")).EnsureSuccessStatusCode();
+        (await second.PostAsJsonAsync($"{Base}/requests/act", new ActOnWorkflowCommand(id, 4, "Return", " ", null)))
+            .StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ActAsync(second, id, 4, "Return")).EnsureSuccessStatusCode();
+        (await ActAsync(admin, id, 5, "Submit")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var revise = new ActOnWorkflowCommand(id, 5, "Revise", null, null, new("Recycled paper", 12.751m, "OMR", command.Due));
+        (await second.PostAsJsonAsync($"{Base}/requests/act", revise)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        await PostAsync(admin, "requests/act", revise);
+        (await PostAsync(admin, "flow", command)).ShouldBe(id);
+        (await admin.PostAsJsonAsync($"{Base}/flow", command with { Amount = 12.751m })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ActAsync(admin, id, 6, "Submit")).EnsureSuccessStatusCode();
+        var result = await DetailsAsync(admin, id);
+        result.Request.Step.ShouldBe(0);
+        result.Request.Subject.ShouldBe("Recycled paper");
+        result.History.Single(h => h.Action == "Revise").PriorPurchase!.ShouldContain("Paper");
+        (await ActAsync(second, id, 4, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await first.GetFromJsonAsync<List<WorkflowRequestDto>>($"{Base}/tasks?page=1"))!
+            .ShouldContain(x => x.Id == id && x.Due == command.Due);
+    }
+
+    [Fact]
+    public async Task Flow_scheduler_retries_share_one_reminder_and_one_escalation()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var (a, email) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var (b, _) = await _scenario.CreateUserAsync(admin, P.Approve);
+        foreach (var user in new[] { a, b })
+        {
+            await ScopeAsync(admin, unit, user, P.Approve);
+            await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/memberships",
+                new { id = unit, userId = user, isPrimary = true, validFromUtc = DateTimeOffset.UtcNow.AddDays(-1) });
+        }
+        using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
+        var version = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Deadlines", true,
+            [new("Manager", "User", a, EscalationId: b)]));
+        await PostAsync(admin, "definitions/activate", new { id = version });
+        var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(version, Guid.NewGuid(), "Paper", 12.750m,
+            "OMR", new DateOnly(2020, 1, 1)));
+        (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+        async Task Scan()
+        {
+            using var scope = factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<FlowDeadlineJob>().RunAsync();
+        }
+        await Task.WhenAll(Scan(), Scan());
+        await Scan();
+        var result = await DetailsAsync(admin, id);
+        result.History.Count(h => h.Action == "Remind").ShouldBe(1);
+        result.History.Count(h => h.Action == "Escalate").ShouldBe(1);
+        result.Request.Status.ShouldBe("Pending");
+        (await ActAsync(reviewer, id, 5, "Approve")).EnsureSuccessStatusCode();
+        await Scan();
+        (await DetailsAsync(admin, id)).Request.Revision.ShouldBe(6);
     }
 }

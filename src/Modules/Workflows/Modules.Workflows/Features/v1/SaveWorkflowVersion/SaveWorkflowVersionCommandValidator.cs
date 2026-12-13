@@ -15,6 +15,8 @@ public sealed class SaveWorkflowVersionCommandValidator : AbstractValidator<Save
             step.RuleFor(x => x.Name).NotEmpty().MaximumLength(160);
             step.RuleFor(x => x.AssigneeKind).Must(k => k is "User" or "Unit" or "Role");
             step.RuleFor(x => x.TargetId).NotEmpty();
+            step.RuleFor(x => x.TimeZone).MaximumLength(100).Must(zone =>
+                zone is null || (zone.Length is > 0 and <= 100 && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _)));
             step.RuleFor(x => x.ArabicName).MaximumLength(160);
             step.RuleFor(x => x.CoReviewerId).Must((s, id) => !id.HasValue ||
                 (s.AssigneeKind == "User" && id != Guid.Empty && id != s.TargetId));

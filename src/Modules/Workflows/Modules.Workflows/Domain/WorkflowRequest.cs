@@ -19,6 +19,7 @@ public sealed class WorkflowRequest : AggregateRoot<Guid>, IAuditableEntity
     public DateTimeOffset? ClaimUntil { get; internal set; }
     public Guid? FirstApproval { get; internal set; }
     public Guid? FirstActor { get; internal set; }
+    public DateTimeOffset? NextNoticeAt { get; internal set; }
     public int Revision { get; internal set; }
     public DateTimeOffset CreatedOnUtc { get; internal set; }
     public string? CreatedBy { get; internal set; }

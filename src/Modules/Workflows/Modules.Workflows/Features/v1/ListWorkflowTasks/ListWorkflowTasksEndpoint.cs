@@ -9,7 +9,7 @@ namespace GhaylFlow.Modules.Workflows.Features.v1.ListWorkflowTasks;
 public static class ListWorkflowTasksEndpoint
 {
     internal static RouteHandlerBuilder MapListWorkflowTasksEndpoint(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/tasks", async (IMediator mediator, CancellationToken ct) =>
-            Results.Ok(await mediator.Send(new ListWorkflowTasksQuery(), ct).ConfigureAwait(false)))
+        endpoints.MapGet("/tasks", async (int? page, IMediator mediator, CancellationToken ct) =>
+            Results.Ok(await mediator.Send(new ListWorkflowTasksQuery(page ?? 1), ct).ConfigureAwait(false)))
             .WithName("ListWorkflowTasks");
 }

@@ -52,7 +52,7 @@ import { useWorkflow, useWorkflowWrite }''')
 for path, expected in [
     (dashboard / "pages/workflows/page.tsx", ('<FlowDetails id={id}', 'action === "Reject"')),
     (module / "Features/v1/ActOnWorkflow/ActOnWorkflowCommandHandler.cs",
-     ('request.SourceType == "GhaylFlow" && command.Action == "Reject"', 'command.Action == "Escalate"')),
+     ('request.SourceType == "GhaylFlow" && command.Action is "Reject" or "Return"', 'command.Action == "Escalate"')),
 ]:
     if not all(marker in path.read_text() for marker in expected):
         raise RuntimeError(f"Missing integrated decision controls in {path}")
@@ -100,8 +100,8 @@ labels = {
     "رمز العملة"
   ],
   "productReason": [
-    "Give a reason to reject a purchase.",
-    "اذكر سبب رفض الشراء."
+    "Give a reason to reject or return a purchase.",
+    "اذكر سبب رفض الشراء أو إرجاعه."
   ],
   "productDue": [
     "Due date",

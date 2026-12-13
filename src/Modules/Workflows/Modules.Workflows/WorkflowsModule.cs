@@ -1,3 +1,4 @@
+using Hangfire;
 using Asp.Versioning;
 using GhaylFlow.Framework.Persistence;
 using GhaylFlow.Framework.Shared.Constants;
@@ -43,6 +44,8 @@ public sealed class WorkflowsModule : IModule
         builder.Services.AddScoped<IDbInitializer, WorkflowsDbInitializer>();
         builder.Services.AddScoped<WorkflowAccess>();
         builder.Services.AddScoped<WorkflowWriter>();
+        builder.Services.AddScoped<FlowDeadlineScanner>();
+        builder.Services.AddScoped<FlowDeadlineJob>();
         builder.Services.AddHealthChecks().AddDbContextCheck<WorkflowsDbContext>("db:workflows");
     }
 
@@ -54,6 +57,9 @@ public sealed class WorkflowsModule : IModule
         var versions = endpoints.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).ReportApiVersions().Build();
         var group = endpoints.MapGroup("api/v{version:apiVersion}/workflows")
             .WithTags("Workflows").WithApiVersionSet(versions).RequireAuthorization();
+        endpoints.ServiceProvider.GetService<IRecurringJobManager>()?.AddOrUpdate<FlowDeadlineJob>(
+            "flow-deadlines", job => job.RunAsync(CancellationToken.None), "* * * * *",
+            new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
         group.MapCreateWorkflowVersionEndpoint();
         group.MapSetActiveWorkflowVersionEndpoint();
         group.MapCreateWorkflowRequestEndpoint();
