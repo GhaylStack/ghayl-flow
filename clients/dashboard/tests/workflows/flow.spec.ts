@@ -60,3 +60,31 @@ for (const notice of ["Remind", "Escalate"] as const) {
     await expect(page.getByRole("button", { name: "Escalate overdue request" })).toHaveCount(notice === "Remind" ? 1 : 0);
   });
 }
+
+for (const [locale, loading, retry, empty] of [
+  ["ar-OM", "جارٍ التحميل…", "إعادة المحاولة", "لا توجد سجلات للعرض"],
+  ["en-US", "Loading…", "Retry", "No records to show"],
+] as const) {
+  test("Flow loading, failure and keyboard recovery " + locale, async ({ page }) => {
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", []);
+    let recover = false;
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/v1/workflows/flow*", async route => {
+      await pending;
+      await route.fulfill(recover ? { status: 200, json: [] } : { status: 503, json: { title: "503" } });
+    });
+    await page.goto("/flow?culture=" + locale);
+    await expect(page.getByRole("status").filter({ hasText: loading }).first()).toBeVisible();
+    release();
+    const button = page.getByRole("button", { name: retry, exact: true });
+    await expect(button).toBeVisible({ timeout: 15000 });
+    recover = true;
+    await button.press("Enter");
+    await expect(page.getByText(empty, { exact: true })).toBeVisible();
+    await expect(page.locator("form button").last()).toBeDisabled();
+  });
+}
