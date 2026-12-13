@@ -22,3 +22,9 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 
 - [x] Release build, both clients, scoped tests, authenticated bilingual smoke and isolated database inventory restore. [Evidence](docs/TEST-EVIDENCE.md)
 - [ ] Confirm clean-host startup, full P0/P1 journeys, production recovery, off-host recovery, accessibility, performance and CI at the final candidate.
+
+## Review candidate
+
+- [ ] Verify all ten [acceptance rows](docs/ACCEPTANCE.md) and record exact tested SHAs.
+- [ ] Before switching servers, finish or replace legacy group requests. Their versions have no saved eligible reviewer list.
+- [ ] Confirm delayed notices, expiry, scanner replay across restarts and queue timings with synthetic data.
