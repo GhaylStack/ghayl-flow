@@ -109,9 +109,9 @@ export function MobileNavRoot() {
           <img src="/logo-ghaylflow.svg" alt="" aria-hidden className="size-8 shrink-0 rounded-lg object-contain" />
           <div className="flex flex-col">
             <span dir="ltr" className="whitespace-nowrap font-display text-[15px] font-bold leading-none tracking-tight text-[var(--color-foreground)]">
-              {BRAND_WORDMARK.lead}<span className="text-teal-600 dark:text-teal-400">{BRAND_WORDMARK.accent}</span>
+              {BRAND_WORDMARK.lead}<span className="text-teal-700 dark:text-teal-400">{BRAND_WORDMARK.accent}</span>
             </span>
-            <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[oklch(from_var(--color-muted-foreground)_l_c_h_/_0.7)]">
+            <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]">
               {t("shell.appSubtitle")}
             </span>
           </div>

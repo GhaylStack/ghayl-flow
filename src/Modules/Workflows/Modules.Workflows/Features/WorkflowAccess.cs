@@ -56,8 +56,31 @@ public sealed class WorkflowAccess(WorkflowsDbContext db, ICurrentUser caller, I
     internal async Task<Authority?> ResolveAsync(Guid user, WorkflowRequest request, DefinitionVersionDto path,
         Guid? delegationId, CancellationToken ct)
     {
-        if ((request.ClaimUntil > clock.GetUtcNow() && request.ClaimedBy != user) ||
-            request.FirstActor == user || request.FirstApproval == user ||
+        var candidate = await CandidateAsync(user, request, path, delegationId, ct).ConfigureAwait(false);
+        if (candidate is null || request.ClaimedBy == user) return candidate;
+        return await HeldAsync(request, path, ct).ConfigureAwait(false) ? null : candidate;
+    }
+
+    // Membership, role and scope can end before the lease expires.
+    internal async Task<bool> HeldAsync(WorkflowRequest request, DefinitionVersionDto path, CancellationToken ct) =>
+        request.ClaimedBy is Guid holder && request.ClaimUntil > clock.GetUtcNow() &&
+        await CandidateAsync(holder, request, path, null, ct).ConfigureAwait(false) is not null;
+
+    internal async Task<WorkflowRequestDto> ProjectAsync(WorkflowRequest request, CancellationToken ct,
+        DefinitionVersionDto? path = null)
+    {
+        var dto = WorkflowProjection.Request(request);
+        if (request.ClaimedBy is null) return dto;
+        path ??= WorkflowProjection.Definition(await db.Definitions.AsNoTracking()
+            .SingleAsync(d => d.Id == request.VersionId, ct).ConfigureAwait(false));
+        return await HeldAsync(request, path, ct).ConfigureAwait(false)
+            ? dto : dto with { ClaimedBy = null, ClaimUntil = null };
+    }
+
+    private async Task<Authority?> CandidateAsync(Guid user, WorkflowRequest request, DefinitionVersionDto path,
+        Guid? delegationId, CancellationToken ct)
+    {
+        if (request.FirstActor == user || request.FirstApproval == user ||
             request.Status != "Pending" || (path.PreventSelfApproval && user == request.RequesterId) ||
             !await ActiveUserAsync(user, ct).ConfigureAwait(false))
             return null;

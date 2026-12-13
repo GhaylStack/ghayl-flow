@@ -20,6 +20,9 @@ public static class FlowDeadlines
         var local = date.ToDateTime(TimeOnly.MinValue);
         // Some regions start daylight saving at midnight.
         while (zone.IsInvalidTime(local)) local = local.AddMinutes(1);
+        // A repeated midnight begins with the larger UTC offset.
+        if (zone.IsAmbiguousTime(local))
+            return new DateTimeOffset(local, zone.GetAmbiguousTimeOffsets(local).Max()).ToUniversalTime();
         return TimeZoneInfo.ConvertTimeToUtc(local, zone);
     }
 }

@@ -80,7 +80,7 @@ function SquareUserAvatar({ src, name }: { src?: string | null; name?: string | 
       aria-hidden
       className={cn(
         "grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg",
-        "bg-[oklch(from_var(--color-primary)_l_c_h_/_0.15)] text-[var(--color-primary)]",
+        "bg-[oklch(from_var(--color-primary)_l_c_h_/_0.15)] text-[var(--color-foreground)]",
         "font-display text-[11px] font-bold tracking-tight",
       )}
     >

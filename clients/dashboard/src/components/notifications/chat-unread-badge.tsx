@@ -62,7 +62,7 @@ export function ChatUnreadBadge() {
           className={cn(
             "absolute -inset-e-0.5 -top-0.5 grid min-w-[16px] place-items-center rounded-full",
             "h-4 px-1 font-mono text-[9.5px] font-semibold tabular-nums leading-none",
-            "bg-[var(--color-primary)] text-[var(--color-primary-foreground)]",
+            "bg-[oklch(from_var(--color-primary)_min(l,0.5)_c_h)] text-white",
             "ring-2 ring-[var(--color-background)]",
           )}
         >

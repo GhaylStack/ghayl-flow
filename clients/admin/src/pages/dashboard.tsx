@@ -175,7 +175,7 @@ function PivotCard({
   description: string;
 }) {
   return (
-    <Link to={to} className="group block focus:outline-none">
+    <Link to={to} className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">
       <div
         className={cn(
           "flex h-full flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-xs",

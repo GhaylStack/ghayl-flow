@@ -15,7 +15,7 @@ const TONE_VALUE_CLASS: Record<StatTone, string> = {
   default: "text-[var(--color-foreground)]",
   signal: "text-[var(--color-accent-signal)]",
   success: "text-[var(--color-success)]",
-  warning: "text-[var(--color-warning)]",
+  warning: "text-amber-800 dark:text-amber-300",
   danger: "text-[var(--color-destructive)]",
   info: "text-[var(--color-info)]",
 };

@@ -14,7 +14,8 @@ public sealed class ListMyWorkflowRequestsQueryHandler(WorkflowsDbContext db, Wo
         var result = new List<WorkflowRequestDto>();
         foreach (var request in await db.Requests.AsNoTracking().Where(r => r.RequesterId == access.Actor)
             .OrderByDescending(r => r.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
-            if (await access.OwnerAsync(request, cancellationToken).ConfigureAwait(false)) result.Add(WorkflowProjection.Request(request));
+            if (await access.OwnerAsync(request, cancellationToken).ConfigureAwait(false))
+                result.Add(await access.ProjectAsync(request, cancellationToken).ConfigureAwait(false));
         return result;
     }
 }

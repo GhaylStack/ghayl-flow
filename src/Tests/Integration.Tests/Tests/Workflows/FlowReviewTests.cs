@@ -48,17 +48,20 @@ public sealed partial class WorkflowTests
         result.History[^1].ActorId.ShouldBe(b);
     }
 
-    [Fact]
-    public async Task Flow_group_claim_has_one_winner_and_can_be_released()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Flow_group_claim_has_one_winner_and_can_be_released(bool revokeMembership)
     {
         using var admin = await _auth.CreateRootAdminClientAsync();
         var unit = await NewUnitAsync(admin);
         var (a, emailA) = await _scenario.CreateUserAsync(admin, P.Approve);
         var (b, emailB) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var members = new Dictionary<Guid, Guid>();
         foreach (var user in new[] { a, b })
         {
             await ScopeAsync(admin, unit, user, P.Approve);
-            await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/memberships",
+            members[user] = await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/memberships",
                 new { id = unit, userId = user, isPrimary = true, validFromUtc = DateTimeOffset.UtcNow.AddDays(-1) });
         }
         using var first = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
@@ -73,9 +76,28 @@ public sealed partial class WorkflowTests
         var winner = responses[0].IsSuccessStatusCode ? first : second;
         var other = winner == first ? second : first;
         (await ActAsync(other, id, 4, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await ActAsync(winner, id, 4, "Release")).EnsureSuccessStatusCode();
-        (await ActAsync(other, id, 5, "Approve")).EnsureSuccessStatusCode();
-        (await DetailsAsync(admin, id)).Request.Status.ShouldBe("Approved");
+        if (revokeMembership)
+        {
+            var member = members[winner == first ? a : b];
+            (await admin.PostAsync($"/api/v1/organizations/units/{unit}/memberships/{member}/end", null)).EnsureSuccessStatusCode();
+            (await ActAsync(winner, id, 4, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await winner.GetAsync($"{Base}/requests/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await DetailsAsync(admin, id)).Request.ClaimedBy.ShouldBeNull();
+            (await other.GetFromJsonAsync<List<WorkflowRequestDto>>($"{Base}/tasks?page=1"))!
+                .ShouldContain(x => x.Id == id && x.ClaimedBy == null);
+            (await ActAsync(other, id, 4, "Claim")).EnsureSuccessStatusCode();
+        }
+        else
+        {
+            (await ActAsync(winner, id, 4, "Release")).EnsureSuccessStatusCode();
+        }
+        var decisions = await Task.WhenAll(ActAsync(other, id, 5, "Approve"), ActAsync(other, id, 5, "Reject"));
+        decisions.Count(x => x.IsSuccessStatusCode).ShouldBe(1);
+        decisions.Count(x => x.StatusCode == HttpStatusCode.Conflict).ShouldBe(1);
+        var final = await DetailsAsync(admin, id);
+        final.Request.Status.ShouldBe(decisions[0].IsSuccessStatusCode ? "Approved" : "Rejected");
+        final.Request.Revision.ShouldBe(6);
+        final.History.Count(h => h.Action is "Approve" or "Reject").ShouldBe(1);
     }
 
     [Fact]

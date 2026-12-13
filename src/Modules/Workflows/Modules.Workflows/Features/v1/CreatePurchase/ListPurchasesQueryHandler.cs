@@ -26,7 +26,7 @@ public sealed class ListPurchasesQueryHandler(WorkflowsDbContext db, WorkflowAcc
             .ToListAsync(cancellationToken).ConfigureAwait(false))
         {
             if (!await access.CanReadAsync(row.Request, cancellationToken).ConfigureAwait(false)) continue;
-            result.Add(new PurchaseDto(row.Record.Id, WorkflowProjection.Request(row.Request),
+            result.Add(new PurchaseDto(row.Record.Id, await access.ProjectAsync(row.Request, cancellationToken).ConfigureAwait(false),
                 row.Record.Amount, row.Record.Currency, row.Record.Due));
         }
         if (query.RequestId.HasValue && result.Count == 0) throw WorkflowWriter.Missing();

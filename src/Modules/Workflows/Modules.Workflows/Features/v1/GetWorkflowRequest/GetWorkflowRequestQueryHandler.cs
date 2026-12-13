@@ -18,7 +18,7 @@ public sealed class GetWorkflowRequestQueryHandler(WorkflowsDbContext db, Workfl
             .Select(d => new WorkflowDecisionDto(d.Revision, d.Action, d.Status, d.Step, d.ActorId, d.GrantorId, d.DelegationId, d.Comment, d.At, d.PriorPurchase))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var files = await db.Attachments.Where(a => a.RequestId == request.Id).OrderBy(a => a.Id).Select(a => a.FileId).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new WorkflowDetailsDto(WorkflowProjection.Request(request), version, history, files,
+        return new WorkflowDetailsDto(await access.ProjectAsync(request, cancellationToken, version).ConfigureAwait(false), version, history, files,
             await access.ResolveAsync(access.Actor, request, version, null, cancellationToken).ConfigureAwait(false) is not null,
             await access.OwnerAsync(request, cancellationToken).ConfigureAwait(false));
     }

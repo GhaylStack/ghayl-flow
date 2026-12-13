@@ -26,6 +26,18 @@ public sealed class PurchaseTests
         new CreatePurchaseCommandValidator().Validate(new CreatePurchaseCommand(Guid.NewGuid(), Guid.NewGuid(),
             "Test", (decimal)amount, "OMR", new DateOnly(2031, 1, 1))).IsValid.ShouldBeFalse();
 
+    [Theory]
+    [InlineData(3, 9, 5)]
+    [InlineData(11, 2, 4)]
+    public void Havana_deadline_begins_at_first_valid_instant(int month, int day, int utcHour)
+    {
+        var step = new ApprovalStep("Review", "User", Guid.NewGuid(), TimeZone: "America/Havana");
+        var due = new DateOnly(2025, month, day);
+        var start = GhaylFlow.Modules.Workflows.Features.FlowDeadlines.Start(due, step);
+        start.ShouldBe(new DateTimeOffset(2025, month, day, utcHour, 0, 0, TimeSpan.Zero));
+        GhaylFlow.Modules.Workflows.Features.FlowDeadlines.Today(start.AddTicks(-1), step).ShouldBe(due.AddDays(-1));
+    }
+
     [Fact]
     public void Muscat_midnight_is_the_start_of_the_deadline()
     {

@@ -100,7 +100,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 if (command.Action is "Claim" or "Release")
                 {
                     bool claim = command.Action == "Claim";
-                    bool held = request.ClaimUntil > writer.Now;
+                    bool held = await writer.Access.HeldAsync(request, path, cancellationToken).ConfigureAwait(false);
                     if (step.AssigneeKind == "User" || held == claim ||
                         (!claim && request.ClaimedBy != writer.Access.Actor)) throw WorkflowWriter.Conflict();
                     request.ClaimedBy = claim ? writer.Access.Actor : null;

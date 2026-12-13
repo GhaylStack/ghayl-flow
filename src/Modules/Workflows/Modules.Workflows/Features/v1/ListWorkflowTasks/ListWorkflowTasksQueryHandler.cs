@@ -27,10 +27,11 @@ public sealed class ListWorkflowTasksQueryHandler(WorkflowsDbContext db, Workflo
             var batch = await pending.Skip(offset).Take(100).ToListAsync(cancellationToken).ConfigureAwait(false);
             foreach (var row in batch)
             {
-                if (await access.ResolveAsync(access.Actor, row.request, WorkflowProjection.Definition(row.path), null, cancellationToken)
+                var version = WorkflowProjection.Definition(row.path);
+                if (await access.ResolveAsync(access.Actor, row.request, version, null, cancellationToken)
                     .ConfigureAwait(false) is null) continue;
                 if (skip > 0) { skip--; continue; }
-                result.Add(WorkflowProjection.Request(row.request) with { Due = row.Due });
+                result.Add((await access.ProjectAsync(row.request, cancellationToken, version).ConfigureAwait(false)) with { Due = row.Due });
                 if (result.Count == 25) break;
             }
             if (batch.Count < 100) break;
