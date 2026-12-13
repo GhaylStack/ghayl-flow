@@ -59,9 +59,10 @@ public sealed class WorkflowWriter(WorkflowsDbContext db, WorkflowAccess access,
             {
                 var now = Now;
                 var delegates = await db.Delegations.AsNoTracking().Where(d => d.UnitId == request.UnitId &&
-                    d.GrantorId == step.TargetId && d.RevokedAt == null && d.StartsAt <= now && d.EndsAt > now)
+                    (d.GrantorId == step.TargetId || d.GrantorId == step.CoReviewerId) && d.RevokedAt == null && d.StartsAt <= now && d.EndsAt > now)
                     .Select(d => d.DelegateId).Distinct().ToListAsync(ct).ConfigureAwait(false);
                 candidates = delegates.Append(step.TargetId);
+                if (step.CoReviewerId is Guid second) candidates = candidates.Append(second);
             }
             else
             {
@@ -73,6 +74,9 @@ public sealed class WorkflowWriter(WorkflowsDbContext db, WorkflowAccess access,
                 if (await access.ResolveAsync(user, request, path, null, ct).ConfigureAwait(false) is not null)
                     recipients.Add(user);
         }
+
+        if (action == "Escalate" && WorkflowProjection.Definition(version).Steps[request.Step].EscalationId is Guid supervisor)
+            recipients.Add(supervisor);
 
         foreach (Guid recipient in recipients)
             await outbox.AddAsync(new WorkflowNotificationEvent(Guid.CreateVersion7(), Now.UtcDateTime, access.Tenant,

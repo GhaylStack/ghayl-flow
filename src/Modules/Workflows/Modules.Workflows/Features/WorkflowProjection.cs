@@ -10,5 +10,5 @@ internal static class WorkflowProjection
         d.UnitId, d.Name, d.PreventSelfApproval, d.Active, JsonSerializer.Deserialize<ApprovalStep[]>(d.StepsJson)!);
 
     internal static WorkflowRequestDto Request(WorkflowRequest r) => new(r.Id, r.VersionId, r.UnitId, r.RequesterId,
-        r.Subject, r.SourceType, r.SourceId, r.Status, r.Step, r.Revision);
+        r.Subject, r.SourceType, r.SourceId, r.Status, r.Step, r.Revision, r.ClaimedBy, r.ClaimUntil, r.FirstApproval);
 }

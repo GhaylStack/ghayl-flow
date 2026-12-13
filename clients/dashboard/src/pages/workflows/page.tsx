@@ -15,6 +15,11 @@ import { Choice, PathEditor, GrantForm } from "./forms";
 import { FlowDetails } from "@/pages/flow/details";
 import { useWorkflow, useWorkflowWrite } from "./hooks";
 
+function StepLabel({ step }: { step: Definition["steps"][number] }) {
+  const { t, i18n } = useTranslation("workflows");
+  return <><bdi>{i18n.language.startsWith("ar") && step.arabicName || step.name}</bdi> · {t(step.coReviewerId ? "both" : "first")}</>;
+}
+
 function Paths() {
   const { t } = useTranslation("workflows");
   const defs = useWorkflow<Definition[]>("definitions");
@@ -25,7 +30,7 @@ function Paths() {
     {defs.error && <ErrorBand message={describe(defs.error)} />}{write.error && <ErrorBand message={describe(write.error)} />}
     <EntityListCard className="divide-y px-4">{defs.data?.map(d => <div key={d.id} className="space-y-2 py-4">
       <h2 className="font-medium">{d.name} · {t("version")} {d.version} {d.active && <span className="text-muted-foreground">· {t("active")}</span>}</h2>
-      <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i}>{s.name} · {t(s.assigneeKind)}</li>)}</ol>
+      <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i}><StepLabel step={s} /> · {t(s.assigneeKind)}</li>)}</ol>
       <div className="flex gap-2"><Button variant="outline" onClick={() => setEditor(d)}>{t("newVersion")}</Button>
         {!d.active && <Button disabled={write.isPending} onClick={() => write.mutate({ path: "definitions/activate", body: { id: d.id } })}>{t("activate")}</Button>}</div>
     </div>)}{!defs.data?.length && <p className="py-4">{t(defs.isPending ? "loading" : "empty")}</p>}</EntityListCard></>;
@@ -68,6 +73,23 @@ function Attachment({ id }: { id: string }) {
     {download.error && <ErrorBand message={describe(download.error)} />}</>;
 }
 
+function ClaimControl({ request }: { request: RequestRow }) {
+  const { t } = useTranslation("workflows");
+  const write = useWorkflowWrite();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const action = request.claimUntil && Date.parse(request.claimUntil) > now ? "Release" : "Claim";
+  return <div className="flex flex-wrap items-center gap-2">
+    <Button disabled={write.isPending} variant="outline" onClick={() => write.mutate({ path: "requests/act",
+      body: { id: request.id, expectedRevision: request.revision, action } })}>{t(action)}</Button>
+    {action === "Release" && <time dir="ltr">{formatDateTimeMono(request.claimUntil!)}</time>}
+    {write.error && <ErrorBand message={describe(write.error)} />}
+  </div>;
+}
+
 function RequestDetails({ id }: { id: string }) {
   const { t } = useTranslation("workflows");
   const details = useWorkflow<Details>("requests/"+id);
@@ -78,12 +100,15 @@ function RequestDetails({ id }: { id: string }) {
   if (!details.data) return <p>{t("loading")}</p>;
   const { request: r, definition: d, history, attachments, canEdit, canDecide } = details.data;
   const editable = canEdit && (r.status === "Draft" || r.status === "Returned");
+  const step = d.steps[r.step];
   const actions: Action[] = [...(editable ? ["Submit" as const] : []), ...(canDecide ? ["Approve","Return","Reject"] as const : []),
     ...(editable || (canEdit && r.status === "Pending") ? ["Cancel" as const] : [])];
-  return <><EntityListCard className="space-y-2 p-4"><h2 className="text-lg font-semibold">{r.subject}</h2>
+  return <><EntityListCard className="space-y-2 break-words p-4"><h2 className="text-lg font-semibold">{r.subject}</h2>
     <p>{t(r.status)} · {d.name} · {t("version")} {d.version}</p>
-    <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i} aria-current={i === r.step && r.status === "Pending" ? "step" : undefined}>{s.name}</li>)}</ol>
-    {r.sourceType === "GhaylFlow" ? <FlowDetails id={id} /> : r.sourceType && <p>{t("source")} · <bdi>{r.sourceType} / {r.sourceId}</bdi></p>}
+    <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i} aria-current={i === r.step && r.status === "Pending" ? "step" : undefined}><StepLabel step={s} /></li>)}</ol>
+    {r.sourceType === "GhaylFlow" ? <FlowDetails id={id} canNotify={canEdit && r.status === "Pending"} revision={r.revision} escalation={!!step?.escalationId} /> : r.sourceType && <p>{t("source")} · <bdi>{r.sourceType} / {r.sourceId}</bdi></p>}
+    {r.firstApproval && <p role="status">{t("oneVote")}</p>}
+    {canDecide && step?.assigneeKind !== "User" && <ClaimControl request={r} />}
     {actions.length > 0 && <><Field id="workflow-comment" label={t("comment")}><Input id="workflow-comment" value={comment} maxLength={2000} onChange={e => setComment(e.target.value)} /></Field>
       <div className="flex flex-wrap gap-2">{actions.map(action => <Button variant={action === "Approve" || action === "Submit" ? "default" : "outline"}
         key={action} disabled={write.isPending || (action === "Reject" && r.sourceType === "GhaylFlow" && !comment.trim())} onClick={() => write.mutate({ path: "requests/act",

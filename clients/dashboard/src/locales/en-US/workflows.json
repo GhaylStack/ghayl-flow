@@ -75,5 +75,15 @@
   "productCurrency": "Currency code",
   "productReason": "Give a reason to reject a purchase.",
   "productDue": "Due date",
-  "productOverdue": "Overdue"
+  "productOverdue": "Overdue",
+  "stepArabic": "Arabic step name",
+  "secondReviewer": "Second reviewer (both must approve)",
+  "supervisor": "Escalation recipient",
+  "both": "Both must approve",
+  "first": "First response",
+  "oneVote": "One approval recorded. Waiting for the second reviewer.",
+  "Claim": "Claim for 30 minutes",
+  "Release": "Release claim",
+  "Remind": "Send reminder",
+  "Escalate": "Escalate overdue request"
 }

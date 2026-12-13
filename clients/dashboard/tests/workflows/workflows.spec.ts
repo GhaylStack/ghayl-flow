@@ -17,9 +17,9 @@ test("a new version starts with the existing steps", async ({ page }) => {
   await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
   await page.goto("/workflows/definitions?culture=en-US");
   await page.getByRole("button", { name: "New version" }).click();
-  await expect(page.getByLabel("Step name")).toHaveValue("Supervisor");
+  await expect(page.getByLabel("Step name", { exact: true })).toHaveValue("Supervisor");
   await page.getByRole("button", { name: "Add step" }).click();
-  await expect(page.getByLabel("Step name")).toHaveCount(2);
+  await expect(page.getByLabel("Step name", { exact: true })).toHaveCount(2);
 });
 
 test("a delegated task submits the viewed revision and comment without a direct approval permission", async ({ page }) => {

@@ -26,11 +26,14 @@ public sealed class SaveWorkflowVersionCommandHandler(WorkflowWriter writer, IOr
             {
                 bool exists = step.AssigneeKind switch
                 {
-                    "User" => await writer.Access.ActiveUserAsync(step.TargetId, cancellationToken).ConfigureAwait(false),
+                    "User" => await writer.Access.HasAsync(step.TargetId, command.UnitId, P.Approve, cancellationToken).ConfigureAwait(false),
                     "Unit" => await organizations.IsActiveUnitAsync(step.TargetId, cancellationToken).ConfigureAwait(false),
                     "Role" => await roles.GetRoleAsync(step.TargetId.ToString(), cancellationToken).ConfigureAwait(false) is not null,
                     _ => false
                 };
+                foreach (var id in new[] { step.CoReviewerId, step.EscalationId }.OfType<Guid>())
+                    if (!await writer.Access.HasAsync(id, command.UnitId, P.Approve, cancellationToken).ConfigureAwait(false))
+                        throw WorkflowWriter.Missing();
                 if (!exists) throw WorkflowWriter.Missing();
             }
             var version = new WorkflowDefinition

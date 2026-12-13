@@ -51,9 +51,14 @@ export function PathEditor({ initial, close }: { initial?: Definition; close: ()
       const update = (s: Step) => setSteps(ss => ss.map((old, i) => i === index ? s : old));
       return <fieldset key={index} className="space-y-2 rounded-md border p-3"><legend>{t("step")} {index+1}</legend>
         <Field id={`workflow-step-name-${index}`} label={t("stepName")}><Input id={`workflow-step-name-${index}`} required value={step.name} onChange={e => update({ ...step, name: e.target.value })} /></Field>
+        <label className="block">{t("stepArabic")}<Input dir="rtl" maxLength={160} value={step.arabicName ?? ""} onChange={e => update({ ...step, arabicName: e.target.value })} /></label>
         <Choice label={t("assignee")} value={step.assigneeKind} options={(["User","Role","Unit"] as const).map(id => ({ id, name: t(id) }))}
-          change={k => update({ ...step, assigneeKind: k as Step["assigneeKind"], targetId: "" })} />
+          change={k => update({ ...step, assigneeKind: k as Step["assigneeKind"], coReviewerId: null, targetId: "" })} />
         <Target step={step} update={update} />
+        {step.assigneeKind === "User" && <fieldset><legend>{t("secondReviewer")}</legend>
+          <UserPicker placeholder={t("secondReviewer")} value={step.coReviewerId ?? null} onChange={id => update({ ...step, coReviewerId: id })} /></fieldset>}
+        <fieldset><legend>{t("supervisor")}</legend>
+          <UserPicker placeholder={t("supervisor")} value={step.escalationId ?? null} onChange={id => update({ ...step, escalationId: id })} /></fieldset>
         {steps.length > 1 && <Button type="button" variant="outline" onClick={() => setSteps(ss => ss.filter((_, i) => i !== index))}>{t("remove")}</Button>}
       </fieldset>;
     })}

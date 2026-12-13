@@ -15,6 +15,10 @@ public sealed class WorkflowRequest : AggregateRoot<Guid>, IAuditableEntity
     public string? SourceId { get; internal set; }
     public string Status { get; internal set; } = default!;
     public int Step { get; internal set; }
+    public Guid? ClaimedBy { get; internal set; }
+    public DateTimeOffset? ClaimUntil { get; internal set; }
+    public Guid? FirstApproval { get; internal set; }
+    public Guid? FirstActor { get; internal set; }
     public int Revision { get; internal set; }
     public DateTimeOffset CreatedOnUtc { get; internal set; }
     public string? CreatedBy { get; internal set; }

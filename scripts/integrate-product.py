@@ -47,13 +47,16 @@ replace("@components/layout/nav-data.ts", "      { to: \"/workflows/definitions\
 replace("@pages/workflows/page.tsx", "import { useWorkflow, useWorkflowWrite }", '''import { FlowDetails } from "@/pages/flow/details";
 import { useWorkflow, useWorkflowWrite }''')
 
-replace("@pages/workflows/page.tsx", "    {r.sourceType && <p>", "    {r.sourceType === \"GhaylFlow\" ? <FlowDetails id={id} /> : r.sourceType && <p>")
+# The owned workflow editor now includes the full Flow decision controls.
+# Preserve them on repeat preparation and fail closed on a partial checkout.
+for path, expected in [
+    (dashboard / "pages/workflows/page.tsx", ('<FlowDetails id={id}', 'action === "Reject"')),
+    (module / "Features/v1/ActOnWorkflow/ActOnWorkflowCommandHandler.cs",
+     ('request.SourceType == "GhaylFlow" && command.Action == "Reject"', 'command.Action == "Escalate"')),
+]:
+    if not all(marker in path.read_text() for marker in expected):
+        raise RuntimeError(f"Missing integrated decision controls in {path}")
 
-replace("Features/v1/ActOnWorkflow/ActOnWorkflowCommandHandler.cs", "                string status = command.Action switch", '''                if (request.SourceType == "GhaylFlow" && command.Action == "Reject" && string.IsNullOrWhiteSpace(command.Comment))
-                    throw WorkflowWriter.Conflict();
-                string status = command.Action switch''')
-
-replace("@pages/workflows/page.tsx", "        key={action} disabled={write.isPending}", "        key={action} disabled={write.isPending || (action === \"Reject\" && r.sourceType === \"GhaylFlow\" && !comment.trim())}")
 
 labels = {
   "productName": [

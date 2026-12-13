@@ -8,8 +8,9 @@ const path = { id, familyId: id, name: "Service review", active: true, version: 
   preventSelfApproval: true, steps: [{ name: "Supervisor", assigneeKind: "User", targetId: id }] };
 
 for (const [language, title] of [["ar-OM", "موافقات الشراء"], ["en-US", "Purchase approvals"]] as const) {
-  test("Flow requester workspace " + language, async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
+  for (const width of [360, 768, 1440]) for (const theme of ["light", "dark"]) test("Flow requester workspace " + language + " " + theme + " " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.addInitScript(mode => localStorage.setItem("GhaylFlow.theme", mode), theme);
     await seedAuthedSession(page, TEST_USER);
     await installShellMocks(page);
     await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request", "Permissions.Workflows.ManageDefinitions"]);
@@ -17,7 +18,20 @@ for (const [language, title] of [["ar-OM", "موافقات الشراء"], ["en-
     await mockJsonResponse(page, "**/api/v1/workflows/flow*", []);
     await page.goto("/flow?culture=" + language);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.locator("input[name=subject]")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("dir", language === "ar-OM" ? "rtl" : "ltr");
+    expect(await page.locator("html").evaluate(el => el.classList.contains("dark"))).toBe(theme === "dark");
+    await page.locator("input[name=subject]").fill("PO-142 ورق");
+    await page.locator("input[name=amount]").fill("12.750");
+    await page.locator("input[name=currency]").fill("OMR");
+    await page.locator("input[name=due]").fill("2031-04-03");
+    await page.locator("select[name=versionId]").selectOption(id);
+    await page.locator("select[name=versionId]").press("Tab");
+    await expect(page.locator("form button").last()).toBeFocused();
+    await page.screenshot({ path: test.info().outputPath("flow.png") });
+    const sent = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/workflows/flow"));
+    await page.route("**/api/v1/workflows/flow", route => route.fulfill({ status: 409, json: { title: "Conflict" } }));
+    await page.keyboard.press("Enter");
+    expect((await sent).postDataJSON()).toMatchObject({ versionId: id, amount: 12.75, currency: "OMR", subject: "PO-142 ورق" });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   });
 }

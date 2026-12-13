@@ -45,7 +45,7 @@ public sealed class WorkflowAccess(WorkflowsDbContext db, ICurrentUser caller, I
     private async Task<bool> AssignedAsync(Guid user, ApprovalStep step, CancellationToken ct) =>
         step.AssigneeKind switch
         {
-            "User" => step.TargetId == user,
+            "User" => step.TargetId == user || step.CoReviewerId == user,
             "Unit" => await organizations.IsActiveMemberAsync(user, step.TargetId, ct).ConfigureAwait(false),
             "Role" => (await roles.GetUserRolesAsync(user.ToString(), ct).ConfigureAwait(false))
                 .Any(r => r.Enabled && r.RoleId == step.TargetId.ToString()),
@@ -56,7 +56,9 @@ public sealed class WorkflowAccess(WorkflowsDbContext db, ICurrentUser caller, I
     internal async Task<Authority?> ResolveAsync(Guid user, WorkflowRequest request, DefinitionVersionDto path,
         Guid? delegationId, CancellationToken ct)
     {
-        if (request.Status != "Pending" || (path.PreventSelfApproval && user == request.RequesterId) ||
+        if ((request.ClaimUntil > clock.GetUtcNow() && request.ClaimedBy != user) ||
+            request.FirstActor == user || request.FirstApproval == user ||
+            request.Status != "Pending" || (path.PreventSelfApproval && user == request.RequesterId) ||
             !await ActiveUserAsync(user, ct).ConfigureAwait(false))
             return null;
         var step = path.Steps[request.Step];
@@ -70,7 +72,7 @@ public sealed class WorkflowAccess(WorkflowsDbContext db, ICurrentUser caller, I
             (delegationId == null || d.Id == delegationId)).OrderBy(d => d.Id).ToListAsync(ct).ConfigureAwait(false);
         foreach (var grant in grants)
         {
-            if (await EligibleGrantorAsync(grant, request, path, request.Step, ct).ConfigureAwait(false))
+            if (grant.GrantorId != request.FirstApproval && await EligibleGrantorAsync(grant, request, path, request.Step, ct).ConfigureAwait(false))
                 return new Authority(grant.GrantorId, grant.Id);
         }
 

@@ -23,4 +23,18 @@ public sealed class WorkflowValidationTests
         validator.Validate(command with { Steps = [new ApprovalStep("Review", "Unknown", Guid.NewGuid())] }).IsValid.ShouldBeFalse();
         validator.Validate(command with { Steps = [new ApprovalStep("Review", "Role", Guid.NewGuid())] }).IsValid.ShouldBeTrue();
     }
+
+    [Fact]
+    public void Two_person_review_requires_distinct_named_users()
+    {
+        var validator = new SaveWorkflowVersionCommandValidator();
+        var step = new ApprovalStep("Review", "User", Guid.NewGuid(), "مراجعة", Guid.NewGuid(), Guid.NewGuid());
+        bool Valid(ApprovalStep value) => validator.Validate(new SaveWorkflowVersionCommand(
+            null, Guid.NewGuid(), "Review", true, [value])).IsValid;
+        Valid(step).ShouldBeTrue();
+        Valid(step with { CoReviewerId = step.TargetId }).ShouldBeFalse();
+        Valid(step with { EscalationId = step.CoReviewerId }).ShouldBeFalse();
+        Valid(step with { AssigneeKind = "Role" }).ShouldBeFalse();
+        Valid(step with { ArabicName = new string('a', 161) }).ShouldBeFalse();
+    }
 }

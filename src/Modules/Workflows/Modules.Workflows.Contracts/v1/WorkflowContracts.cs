@@ -5,11 +5,13 @@ namespace GhaylFlow.Modules.Workflows.Contracts.v1;
 public sealed record WorkflowUnitDto(Guid Id, string Name, string? ArabicName);
 public sealed record ListWorkflowUnitsQuery(string Permission) : IQuery<IReadOnlyList<WorkflowUnitDto>>;
 
-public sealed record ApprovalStep(string Name, string AssigneeKind, Guid TargetId);
+public sealed record ApprovalStep(string Name, string AssigneeKind, Guid TargetId,
+    string? ArabicName = null, Guid? CoReviewerId = null, Guid? EscalationId = null);
 public sealed record DefinitionVersionDto(Guid Id, Guid FamilyId, int Version, Guid UnitId, string Name,
     bool PreventSelfApproval, bool Active, IReadOnlyList<ApprovalStep> Steps);
 public sealed record WorkflowRequestDto(Guid Id, Guid VersionId, Guid UnitId, Guid RequesterId, string Subject,
-    string? SourceType, string? SourceId, string Status, int Step, int Revision);
+    string? SourceType, string? SourceId, string Status, int Step, int Revision, Guid? ClaimedBy = null,
+    DateTimeOffset? ClaimUntil = null, Guid? FirstApproval = null);
 public sealed record WorkflowDecisionDto(int Revision, string Action, string Status, int Step, Guid ActorId,
     Guid? GrantorId, Guid? DelegationId, string? Comment, DateTimeOffset At);
 public sealed record WorkflowDetailsDto(WorkflowRequestDto Request, DefinitionVersionDto Definition,

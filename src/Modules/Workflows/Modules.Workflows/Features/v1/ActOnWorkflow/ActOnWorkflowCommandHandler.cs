@@ -17,7 +17,28 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 ?? throw WorkflowWriter.Missing();
             var version = await db.Definitions.SingleAsync(d => d.Id == request.VersionId, cancellationToken).ConfigureAwait(false);
             var path = WorkflowProjection.Definition(version);
-            if (command.Action is "Submit" or "Cancel")
+            var step = path.Steps[request.Step];
+            if (command.Action is "Remind" or "Escalate")
+            {
+                if (command.DelegationId.HasValue || !await writer.Access.OwnerAsync(request, cancellationToken).ConfigureAwait(false))
+                    throw new ForbiddenException();
+                if (request.SourceType != "GhaylFlow" || request.Status != "Pending" || request.Revision != command.ExpectedRevision)
+                    throw WorkflowWriter.Conflict();
+                var due = await db.Purchases.Where(x => x.RequestId == request.Id).Select(x => x.Due)
+                    .SingleAsync(cancellationToken).ConfigureAwait(false);
+                var today = DateOnly.FromDateTime(writer.Now.ToOffset(TimeSpan.FromHours(4)).DateTime);
+                var queued = await db.Decisions.Where(x => x.RequestId == request.Id && x.Action == "Queue")
+                    .MaxAsync(x => x.Revision, cancellationToken).ConfigureAwait(false);
+                if (today < due || await db.Decisions.AnyAsync(x => x.RequestId == request.Id && x.Step == request.Step &&
+                    x.Revision > queued && x.Action == command.Action, cancellationToken).ConfigureAwait(false))
+                    throw WorkflowWriter.Conflict();
+                if (command.Action == "Escalate" && (today == due || step.EscalationId is not Guid supervisor ||
+                    supervisor == request.RequesterId || !await writer.Access.HasAsync(supervisor, request.UnitId,
+                        Contracts.WorkflowPermissions.Approve, cancellationToken).ConfigureAwait(false)))
+                    throw WorkflowWriter.Conflict();
+                writer.Record(request, command.Action, "Pending", command.Comment);
+            }
+            else if (command.Action is "Submit" or "Cancel")
             {
                 if (command.DelegationId.HasValue || !await writer.Access.OwnerAsync(request, cancellationToken).ConfigureAwait(false))
                     throw new ForbiddenException();
@@ -43,15 +64,41 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                     .ConfigureAwait(false) ?? throw new ForbiddenException();
                 if (request.SourceType == "GhaylFlow" && command.Action == "Reject" && string.IsNullOrWhiteSpace(command.Comment))
                     throw WorkflowWriter.Conflict();
-                string status = command.Action switch
+                if (command.Action is "Claim" or "Release")
                 {
-                    "Approve" => request.Step + 1 == path.Steps.Count ? "Approved" : "Pending",
-                    "Return" => "Returned",
-                    "Reject" => "Rejected",
-                    _ => throw WorkflowWriter.Conflict()
-                };
-                writer.Record(request, command.Action, status, command.Comment, authority);
-                if (status == "Pending") request.Step++;
+                    bool claim = command.Action == "Claim";
+                    bool held = request.ClaimUntil > writer.Now;
+                    if (step.AssigneeKind == "User" || held == claim ||
+                        (!claim && request.ClaimedBy != writer.Access.Actor)) throw WorkflowWriter.Conflict();
+                    request.ClaimedBy = claim ? writer.Access.Actor : null;
+                    request.ClaimUntil = claim ? writer.Now.AddMinutes(30) : null;
+                    writer.Record(request, command.Action, "Pending", command.Comment, authority);
+                }
+                else if (command.Action == "Approve" && step.CoReviewerId.HasValue && request.FirstApproval is null)
+                {
+                    request.FirstActor = writer.Access.Actor;
+                    request.FirstApproval = authority.Grantor ?? writer.Access.Actor;
+                    writer.Record(request, "Approve", "Pending", command.Comment, authority);
+                }
+                else
+                {
+                    string status = command.Action switch
+                    {
+                        "Approve" => request.Step + 1 == path.Steps.Count ? "Approved" : "Pending",
+                        "Return" => "Returned",
+                        "Reject" => "Rejected",
+                        _ => throw WorkflowWriter.Conflict()
+                    };
+                    writer.Record(request, command.Action, status, command.Comment, authority);
+                    if (status == "Pending") request.Step++;
+                    request.FirstActor = request.FirstApproval = request.ClaimedBy = null;
+                    request.ClaimUntil = null;
+                }
+            }
+            if (request.Status == "Cancelled")
+            {
+                request.FirstActor = request.FirstApproval = request.ClaimedBy = null;
+                request.ClaimUntil = null;
             }
             await writer.NotifyAsync(request, version, command.Action, cancellationToken).ConfigureAwait(false);
             return request.Id;

@@ -1,0 +1,73 @@
+using GhaylFlow.Modules.Workflows.Contracts.v1;
+using Integration.Tests.Infrastructure;
+using Integration.Tests.Infrastructure.Extensions;
+using P = GhaylFlow.Modules.Workflows.Contracts.WorkflowPermissions;
+
+namespace Integration.Tests.Tests.Workflows;
+
+public sealed partial class WorkflowTests
+{
+    [Theory]
+    [InlineData("Approve", "Approved")]
+    [InlineData("Reject", "Rejected")]
+    public async Task Flow_two_distinct_reviewers_and_deadline_events(string decision, string status)
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var (a, emailA) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var (b, emailB) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var (supervisor, _) = await _scenario.CreateUserAsync(admin, P.Approve);
+        foreach (var user in new[] { a, b, supervisor }) await ScopeAsync(admin, unit, user, P.Approve);
+        using var first = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
+        using var second = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
+        var version = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Procurement",
+            true, [new("Review", "User", a, "مراجعة", b, supervisor)]));
+        await PostAsync(admin, "definitions/activate", new { id = version });
+        var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(version, Guid.NewGuid(), "Paper", 12.750m,
+            "OMR", new DateOnly(2020, 1, 1)));
+        (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(first, id, 3, "Escalate")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(admin, id, 3, "Remind")).EnsureSuccessStatusCode();
+        (await ActAsync(admin, id, 4, "Remind")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ActAsync(admin, id, 4, "Escalate")).EnsureSuccessStatusCode();
+        (await ActAsync(admin, id, 5, "Escalate")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ActAsync(first, id, 5, "Approve")).EnsureSuccessStatusCode();
+        (await DetailsAsync(admin, id)).Request.FirstApproval.ShouldBe(a);
+        (await ActAsync(first, id, 6, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(second, id, 6, decision)).EnsureSuccessStatusCode();
+        var result = await DetailsAsync(admin, id);
+        result.Request.Status.ShouldBe(status);
+        result.History.Count.ShouldBe(7);
+        result.History[^1].ActorId.ShouldBe(b);
+    }
+
+    [Fact]
+    public async Task Flow_group_claim_has_one_winner_and_can_be_released()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var (a, emailA) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var (b, emailB) = await _scenario.CreateUserAsync(admin, P.Approve);
+        foreach (var user in new[] { a, b })
+        {
+            await ScopeAsync(admin, unit, user, P.Approve);
+            await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/memberships",
+                new { id = unit, userId = user, isPrimary = true, validFromUtc = DateTimeOffset.UtcNow.AddDays(-1) });
+        }
+        using var first = await _auth.CreateAuthenticatedClientAsync(emailA, TestConstants.DefaultPassword);
+        using var second = await _auth.CreateAuthenticatedClientAsync(emailB, TestConstants.DefaultPassword);
+        var path = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Pool",
+            true, [new("Review", "Unit", unit)]));
+        await PostAsync(admin, "definitions/activate", new { id = path });
+        var id = await DraftAsync(admin, path);
+        (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+        var responses = await Task.WhenAll(ActAsync(first, id, 3, "Claim"), ActAsync(second, id, 3, "Claim"));
+        responses.Count(x => x.IsSuccessStatusCode).ShouldBe(1);
+        var winner = responses[0].IsSuccessStatusCode ? first : second;
+        var other = winner == first ? second : first;
+        (await ActAsync(other, id, 4, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(winner, id, 4, "Release")).EnsureSuccessStatusCode();
+        (await ActAsync(other, id, 5, "Approve")).EnsureSuccessStatusCode();
+        (await DetailsAsync(admin, id)).Request.Status.ShouldBe("Approved");
+    }
+}

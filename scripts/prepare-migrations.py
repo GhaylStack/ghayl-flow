@@ -24,7 +24,14 @@ if any(output.glob('*_' + name + '.cs')):
     print(f'{name} already checked in; generation skipped.')
     raise SystemExit(0)
 subprocess.run(['dotnet', 'tool', 'restore'], check=True)
+subprocess.run(['dotnet', 'restore', 'src/GhaylFlow.slnx'], check=True)
 subprocess.run(['dotnet', 'ef', 'migrations', 'add', name, '--project', plan['project'], '--startup-project', plan['host'], '--context', plan['context'], '--output-dir', plan['output'], '--configuration', 'Release'], check=True)
 if not any(output.glob('*_' + name + '.cs')):
     raise SystemExit('EF did not generate the expected migration.')
 print('Migration and snapshot generated. No database migration was applied.')
+# EF 11 can prefix both partial class names with the numeric migration ID.
+# Match existing project naming while keeping the timestamp in the migration attribute.
+migration = next(output.glob('*_' + name + '.cs'))
+for file in (migration, migration.with_suffix('.Designer.cs')):
+    code = file.read_text()
+    file.write_text(code.replace('partial class _' + migration.stem, 'partial class ' + name))

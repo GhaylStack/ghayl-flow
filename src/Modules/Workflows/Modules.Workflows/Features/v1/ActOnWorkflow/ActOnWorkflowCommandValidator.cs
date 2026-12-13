@@ -9,7 +9,7 @@ public sealed class ActOnWorkflowCommandValidator : AbstractValidator<ActOnWorkf
     {
         RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.ExpectedRevision).GreaterThan(0);
-        RuleFor(x => x.Action).Must(a => a is "Submit" or "Cancel" or "Approve" or "Reject" or "Return");
+        RuleFor(x => x.Action).Must(a => a is "Submit" or "Cancel" or "Approve" or "Reject" or "Return" or "Claim" or "Release" or "Remind" or "Escalate");
         RuleFor(x => x.Comment).MaximumLength(2000);
     }
 }
