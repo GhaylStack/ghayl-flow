@@ -1,17 +1,35 @@
-# Ghayl Flow | غيل لتدفقات العمل
+# Ghayl Flow
 
-Private development repository for Arabic and English workflow automation and accountable human approvals.
+[العربية](README.ar.md) · [GitHub](https://github.com/GhaylStack/ghayl-flow) · [Actions](https://github.com/GhaylStack/ghayl-flow/actions)
 
-مستودع تطوير خاص لأتمتة الإجراءات والموافقات المؤسسية بالعربية والإنجليزية.
+A requester can submit a purchase and follow decisions in sequence. A reviewer can see the exact path version used.
 
-## Status
+**Private development build** · Workflow approvals · `/flow`
 
-Competitor discovery completed on 13 December 2026. Product implementation and GhaylStack-based setup are in progress. This is not a production release.
+## Run locally
 
-## Engineering baseline
+Use the prepared checkout with the generated solution and migration. Install .NET SDK 11.0.101, Node.js 26.14.0 and Docker with Linux containers.
 
-- GhaylStack source: `8de49efb83121816f5842628946ce6a6096fc94b` (v1.1.0 documentation).
-- Execution agents: GPT-6.3 Astra, Medium reasoning, as requested by the owner.
-- Arabic and English, RTL, light/dark, self-hosted deployment and retained upstream attribution.
+- Windows · `.\run-local.cmd`
+- Bash · `bash run-local.sh`
+- Dashboard default · `http://localhost:5174/flow` · Check the assigned port in Aspire.
 
-Detailed research, product requirements, quick start, developer and deployment guides will be versioned in this repository with the implementation.
+Use a requester with an active unit grant and a separate reviewer with `Permissions.Workflows.Approve` on an active approval path.
+
+`Permissions.Workflows.Request`
+
+## First check
+
+Request a purchase of OMR 12.750. Confirm a reviewer must explain a rejection and that the decision appears in history.
+
+The date follows the browser calendar. A late request stays open. The currency code is checked for shape only. Approval initiates no payment.
+
+## Handbook
+
+[Introduction](docs/en/introduction.md) · [Quick start](docs/en/quickstart.md) · [User guide](docs/en/product.md) · [Architecture](docs/en/architecture.md) · [Development](docs/en/development.md) · [Testing](docs/en/testing.md) · [Deployment](docs/en/deployment.md) · [Known limitations](docs/en/known-limitations.md) · [Roadmap](docs/en/roadmap.md)
+
+Build the local handbook with `npm install --ignore-scripts` then `npm run docs:build`. Open `site/index.html`.
+
+[Competitor research](docs/research/competitors.md) · [Verification status](docs/TEST-EVIDENCE.md) · [GhaylStack 1.1.0](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b)
+
+Keep the original LICENSE, NOTICE, third-party notices and font licenses with redistributed source.

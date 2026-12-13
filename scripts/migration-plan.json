@@ -1,0 +1,8 @@
+{
+  "module": "Workflows",
+  "context": "WorkflowsDbContext",
+  "project": "src/Host/GhaylFlow.Migrations.PostgreSQL",
+  "host": "src/Host/GhaylFlow.Api",
+  "output": "Workflows",
+  "name": "ProductFlowRecords"
+}
