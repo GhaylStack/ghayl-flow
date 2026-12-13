@@ -8,6 +8,15 @@ namespace Workflows.Tests;
 
 public sealed class WorkflowValidationTests
 {
+    [Fact]
+    public void Reject_embedded_null_in_decision_comment()
+    {
+        var command = new ActOnWorkflowCommand(Guid.NewGuid(), 1, "Reject", "reason\0invalid", null);
+        var validator = new ActOnWorkflowCommandValidator();
+        validator.Validate(command).IsValid.ShouldBeFalse();
+        validator.Validate(command with { Comment = "سبب واضح" }).IsValid.ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("Skip", 1)]
     [InlineData("Approve", 0)]

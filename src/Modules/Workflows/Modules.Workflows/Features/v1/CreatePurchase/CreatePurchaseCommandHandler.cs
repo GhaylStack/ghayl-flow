@@ -27,7 +27,7 @@ public sealed class CreatePurchaseCommandHandler(WorkflowWriter writer) : IComma
             {
                 var existing = await db.Requests.AsNoTracking().SingleAsync(r => r.TenantId == tenant &&
                     r.Id == previous.RequestId, ct).ConfigureAwait(false);
-                var snapshot = await db.Decisions.Where(d => d.RequestId == existing.Id && d.Action == "Revise")
+                var snapshot = await db.Decisions.Where(d => d.TenantId == tenant && d.RequestId == existing.Id && d.Action == "Revise")
                     .OrderBy(d => d.Revision).Select(d => d.PriorPurchase).FirstOrDefaultAsync(ct).ConfigureAwait(false);
                 var original = snapshot is null ? new PurchaseValues(existing.Subject, previous.Amount, previous.Currency, previous.Due)
                     : JsonSerializer.Deserialize<PurchaseValues>(snapshot);

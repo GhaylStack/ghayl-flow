@@ -15,6 +15,7 @@ public sealed class PurchaseTests
         validator.Validate(command).IsValid.ShouldBeTrue();
         validator.Validate(command with { VersionId = Guid.Empty }).IsValid.ShouldBeFalse();
         validator.Validate(command with { Subject = " " }).IsValid.ShouldBeFalse();
+        validator.Validate(command with { Subject = "test\0invalid" }).IsValid.ShouldBeFalse();
         validator.Validate(command with { SubmissionKey = Guid.Empty }).IsValid.ShouldBeFalse();
         validator.Validate(command with { Amount = -1m }).IsValid.ShouldBeFalse();
     }
