@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from
 import { dirname } from "node:path";
 import { createRequire } from "node:module";
 const { marked } = createRequire(import.meta.url)("marked");
-const read = path => readFileSync(path, "utf8");
+const read = path => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
 const write = (path, text) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); };
 const meta = JSON.parse(read("product.json"));
 const { ICONS, T } = JSON.parse(read("docs/assets/ui.json"));
