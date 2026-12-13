@@ -15,7 +15,28 @@ async function tabTo(page, target) {
   throw new Error("Keyboard cannot reach " + target);
 }
 
+// Chromium can use the Windows short-date order even when navigator.language is en-US.
+// Probe a separate native control so the purchase itself is still entered only by keyboard.
+async function dueDateKeys(context) {
+  const probe = await context.browser().newPage();
+  try {
+    await probe.setContent('<input type="date">');
+    const input = probe.locator("input");
+    for (const keys of ["04032031", "03042031", "20310403"]) {
+      await input.fill("");
+      await input.focus();
+      await probe.keyboard.type(keys);
+      if (await input.inputValue() === "2031-04-03") return keys;
+      await input.blur();
+    }
+    throw new Error("Unsupported native date input order");
+  } finally {
+    await probe.close();
+  }
+}
+
 export async function keyboardMatrix({ admin, requester, origin, version, api, reviewer }) {
+  const due = await dueDateKeys(requester.context());
   for (const [locale, t] of [["ar-OM", ar], ["en-US", en]]) {
     for (const theme of ["light", "dark"]) for (const width of [360, 768, 1440]) {
       const open = async (page, path) => {
@@ -26,7 +47,7 @@ export async function keyboardMatrix({ admin, requester, origin, version, api, r
           document.documentElement.classList.contains("dark") === dark, [t === ar ? "rtl" : "ltr", theme === "dark"]);
       };
       await open(requester, "/flow");
-      const fields = Object.entries({ amount: "12.750", currency: "OMR", due: "04032031", subject: t === ar ? "ورق" : "Paper" });
+      const fields = Object.entries({ amount: "12.750", currency: "OMR", due, subject: t === ar ? "ورق" : "Paper" });
       for (const [name, value] of fields) {
         const input = requester.locator('[name="' + name + '"]');
         await tabTo(requester, input);
