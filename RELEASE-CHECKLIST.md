@@ -38,3 +38,6 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 - [ ] Verify independent-host recovery and the exact reviewed commit in CI.
 
 - [x] Both client builds and lint exited 0 at d2bcd6b. All 40 primary button color and focus states passed. [Details](docs/TEST-EVIDENCE.md)
+
+- [x] PostgreSQL restore comparison at `10300e5` passed ten isolated checks, including equal-count tenant drift and missing history. [Evidence](docs/TEST-EVIDENCE.md#restore-comparison-at-10300e5)
+- [ ] Run the [comparison](docs/en/deployment.md) on independent hosts before reopening writes. Verify stored files and tenant access separately. F09 stays open.

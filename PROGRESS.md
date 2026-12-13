@@ -63,3 +63,7 @@ Two actual browser sessions completed the live request with four persisted event
 ## Primary button accessibility · d2bcd6b
 
 Rebuilt both clients after the contrast correction. The focused 40-state Chromium check passed. [Evidence](docs/TEST-EVIDENCE.md)
+
+## التحقق من الاستعادة · 2026-12-14
+
+نجحت عشر حالات للمقارنة عند `10300e5`، منها كشف تغيير المستأجر في سجل التدقيق دون تغيّر عدد الصفوف. استُخدمت قاعدتان في حاوية PostgreSQL واحدة. تبقى F09 مفتوحة حتى تجربة التثبيت على أنظمة نظيفة والاستعادة على مضيف مستقل مع التحقق من الملفات والصلاحيات. [دليل التشغيل](docs/ar/deployment.md) · [أدلة التحقق](docs/TEST-EVIDENCE.md#restore-comparison-at-10300e5)

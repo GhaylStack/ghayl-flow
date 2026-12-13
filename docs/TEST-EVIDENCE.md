@@ -166,7 +166,7 @@ These results supersede prior checks for this cache path only. They do not repla
 
 The separate pre-fix review stack verify-flow-fa5e59e9 on Docker Desktop used all ten Linux Compose services. The first build command reached the harness timeout during the mail service build. BuildKit completed the images and an isolated compose up --no-build passed migration, readiness and both /config.json API base checks. This pre-fix exercise provides no clean native installation evidence.
 
-## Populated recovery rehearsal Â· 83e07ee
+## Populated recovery rehearsal · 83e07ee
 
 Two actual browser sessions completed the live request with four persisted events. After that workflow, each session reloaded 12 times, starting the next reload after its tenant theme request was observed. Across login, application interaction and 24 reloads the listeners saw 16 theme responses including 16 HTTP 200, and no HTTP 5xx on any route. Both sessions also completed an authenticated theme lookup. This exercises the earlier failure with real requests in addition to the deterministic disposal regression.
 
@@ -181,3 +181,11 @@ For rollback, suspend writes and jobs. Preserve the failed state and reconcile s
 The default button inherited bright preset fills and a translucent focus ring. The shared component now limits background lightness and chroma while retaining the hue, uses white text and offsets the solid foreground outline by 3 px. This includes the admin signal alias.
 
 Both clients built with npm run build. Both lint processes exited 0. The existing Fast Refresh warnings remain (dashboard 12, admin 8). With production CSS and classes read from the actual Button component, a Chromium keyboard fixture used Tab and checked focus-visible with a solid 3 px outline and 3 px gap on a card. Covered 6 dashboard accents in both themes and 7 admin accents in both themes for the default and signal variants. All 40 states passed. Minimum computed text contrast 5.78 to 1, modeled at 1.05 hover brightness 5.35 to 1 and focus outline against card 15.67 to 1. This focused fixture complements connected browser evidence. It does not certify every screen, custom palette or assistive technology.
+
+## Restore comparison at 10300e5
+
+2026-12-14 · Windows, Python 3.13, PostgreSQL 18.7 Alpine. Run `python -X utf8 scripts/test-flow-restore.py` from the repository root with the PostgreSQL image already cached. The harness uses one disposable container with no network, published ports or host mounts. It limits PostgreSQL to one CPU and 384 MB. The new [English](en/deployment.md) and [Arabic](ar/deployment.md) operator instructions use the same read-only SQL and comparator.
+
+Ten checks passed. The fixture had seven small synthetic tables, including Arabic text, NULL, two identical purchase rows and a JSON audit payload. A custom-format pg_dump restored with pg_restore into a second database matched. Reversing physical row order still matched. The checker detected a tenant change in an audit row at equal count, nullability drift on an empty table and loss of one duplicate purchase. It refused an unpopulated source, a truncated file, one file used for both inputs and a missing Decisions table. A new source snapshot remained byte-for-byte identical.
+
+The handbook rebuilt with 18 articles. Both `python scripts/validate-repository.py` and `python .github/scripts/check-product.py` passed. No application source changed or product HTTP suite was rerun in this tooling check. The small fixture does not exercise the full application schema, object storage, independent hosts, native installation or production scale. The separate populated application rehearsal at `83e07ee` remains the evidence for those same-host application and file checks.
