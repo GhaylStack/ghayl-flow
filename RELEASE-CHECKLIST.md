@@ -31,3 +31,5 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 - [x] Confirm delayed notices, expiry, scanner replay across restarts and queue timings with synthetic data. [Windows evidence](docs/TEST-EVIDENCE.md#http-and-postgresql-results)
 - [ ] Repeat rapid keyboard navigation after the coordinated tenant-theme fix and inspect sanitized server logs. A successful workflow did not exclude errors in the shared endpoint.
 - [ ] Exercise legacy role-only and cross-unit remediation on an isolated copy before any operational upgrade.
+
+- [x] Theme lifetime review · 83e07ee. Release compiled with zero warnings. Passed the scoped product, tenant, permissions and cache-lifetime tests. [Evidence](docs/TEST-EVIDENCE.md)
