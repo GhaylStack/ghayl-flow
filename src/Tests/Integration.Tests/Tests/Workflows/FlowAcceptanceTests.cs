@@ -3,6 +3,7 @@ using Finbuckle.MultiTenant;
 using Finbuckle.MultiTenant.Abstractions;
 using GhaylFlow.Framework.Eventing.Abstractions;
 using GhaylFlow.Framework.Shared.Multitenancy;
+using GhaylFlow.Framework.Persistence;
 using GhaylFlow.Modules.Notifications.Data;
 using GhaylFlow.Modules.Workflows.Contracts.Events;
 using GhaylFlow.Modules.Workflows.Contracts.v1;
@@ -16,6 +17,58 @@ namespace Integration.Tests.Tests.Workflows;
 
 public sealed partial class WorkflowTests
 {
+    [Fact]
+    public async Task Flow_upgrade_pins_a_legacy_group_once_and_preserves_a_pending_claim()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        async Task<HttpClient> Join()
+        {
+            var (user, email) = await _scenario.CreateUserAsync(admin, P.Approve);
+            await ScopeAsync(admin, unit, user, P.Approve);
+            await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/memberships",
+                new { id = unit, userId = user, isPrimary = true, validFromUtc = DateTimeOffset.UtcNow.AddDays(-1) });
+            return await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
+        }
+        using var first = await Join();
+        var path = await PostAsync(admin, "definitions", new SaveWorkflowVersionCommand(null, unit, "Pool",
+            true, [new("Review", "Unit", unit, "مراجعة")]));
+        await PostAsync(admin, "definitions/activate", new { id = path });
+        var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(path, Guid.NewGuid(), "Paper", 12.750m,
+            "OMR", new DateOnly(2031, 4, 1)));
+        (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(first, id, 3, "Claim")).EnsureSuccessStatusCode();
+        var before = await DetailsAsync(admin, id);
+        using var lookup = factory.Services.CreateScope();
+        var tenant = await lookup.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo>>().GetAsync("root");
+        async Task Apply(bool legacy)
+        {
+            using var scope = factory.Services.CreateScope();
+            var services = scope.ServiceProvider;
+            services.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = new MultiTenantContext<AppTenantInfo>(tenant);
+            var db = services.GetRequiredService<WorkflowsDbContext>();
+            if (legacy)
+            {
+                var fields = new[] { "0", "Reviewers" };
+                (await db.Database.ExecuteSqlAsync($"""
+                    UPDATE workflows."Definitions" SET "StepsJson" = "StepsJson" #- {fields}
+                    WHERE "Id" = {path} AND "TenantId" = 'root'
+                    """)).ShouldBe(1);
+            }
+            await services.GetServices<IDbInitializer>().OfType<WorkflowsDbInitializer>().Single()
+                .MigrateAsync(TestContext.Current.CancellationToken);
+        }
+        await Apply(true);
+        using var late = await Join();
+        await Apply(false);
+        var after = await DetailsAsync(admin, id);
+        after.Request.ShouldBe(before.Request);
+        after.History.ToArray().ShouldBe(before.History.ToArray());
+        (await ActAsync(first, id, 4, "Release")).EnsureSuccessStatusCode();
+        (await ActAsync(late, id, 5, "Approve")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(first, id, 5, "Approve")).EnsureSuccessStatusCode();
+    }
+
     [Fact]
     public async Task Flow_group_version_excludes_late_members_and_first_response_wins()
     {

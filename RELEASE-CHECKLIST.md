@@ -26,5 +26,5 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 ## Review candidate
 
 - [ ] Verify all ten [acceptance rows](docs/ACCEPTANCE.md) and record exact tested SHAs.
-- [ ] Before switching servers, finish or replace legacy group requests. Their versions have no saved eligible reviewer list.
+- [ ] Verify DbMigrator pins legacy active and in-progress groups once and preserves existing claims and decisions before restarting services.
 - [ ] Confirm delayed notices, expiry, scanner replay across restarts and queue timings with synthetic data.
