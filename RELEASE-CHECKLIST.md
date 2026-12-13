@@ -25,6 +25,9 @@ Private review only. هذه نسخة مراجعة خاصة ولا تُعد مو�
 
 ## Review candidate
 
-- [ ] Verify all ten [acceptance rows](docs/ACCEPTANCE.md) and record exact tested SHAs.
-- [ ] Verify DbMigrator pins legacy active and in-progress groups once and preserves existing claims and decisions before restarting services.
-- [ ] Confirm delayed notices, expiry, scanner replay across restarts and queue timings with synthetic data.
+- [x] Record the tested versions for F01–F08 and F10 in [acceptance](docs/ACCEPTANCE.md).
+- [ ] F09 requires clean hosts and independent restore verification.
+- [x] Verify DbMigrator pins legacy active and in-progress groups once and preserves existing claims and decisions before restarting services.
+- [x] Confirm delayed notices, expiry, scanner replay across restarts and queue timings with synthetic data. [Windows evidence](docs/TEST-EVIDENCE.md#http-and-postgresql-results)
+- [ ] Repeat rapid keyboard navigation after the coordinated tenant-theme fix and inspect sanitized server logs. A successful workflow did not exclude errors in the shared endpoint.
+- [ ] Exercise legacy role-only and cross-unit remediation on an isolated copy before any operational upgrade.

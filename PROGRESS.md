@@ -42,4 +42,10 @@ Release build, 11/11 unit, 64/64 architecture, 11/11 product HTTP and 106/106 ad
 
 ## Flow review checkpoint
 
-Implementation `12df1e2` is ready for serialized verification. Follow [acceptance](docs/ACCEPTANCE.md). Next run the Release solution build with warnings as errors, Workflows.Tests, Architecture.Tests and integration filter `FullyQualifiedName~Tests.Workflows.` including the product filter. Verify both clients, regenerate the handbook, and run the disposable purchase, restart and keyboard journeys. Keep existing historical evidence separate. No new pass claimed.
+الفرع الخاص `codex/flow-release` دون دمج أو نشر. عند `6243319` نجح بناء Release بلا تحذيرات، واختبارات الوحدات ١١/١١ والمعمارية ٦٤/٦٤ والتكامل ٣٨/٣٨. بقي حجز طلب قديم وسجله بعد تطبيق تهيئة الترقية مرتين. استغرق عرض ٥١ طلبًا في ثلاث صفحات ٥١٨٢ مللي ثانية وثلاث جولات للمجدول ٩٧٩٨ مللي ثانية. هذا قياس واحد على الجهاز المشترك.
+
+عند `17ac0d2` نجحت ١٢ رحلة شراء بلوحة المفاتيح، وتجربة مستقلة بثلاث جلسات وإعادتين لتشغيل الخادم والمجدول. بقي الإصدار الأصلي محفوظًا مع قراري المدير والمالية. سجّل الخادم تذكيرًا واحدًا لمستلمين مختلفين وتصعيدًا واحدًا للمشرف دون موافقة تلقائية. راجع [معايير القبول](docs/ACCEPTANCE.md) و[التفاصيل](docs/TEST-EVIDENCE.md#live-purchase-and-restart).
+
+Next verify shared tenant-theme changes during rapid navigation, inspect logs and repeat clean-host installation and independent restore with the coordinator. Keep the original application and backup paired. Existing group rosters are frozen once during upgrade. Resolve unstaffed and cross-unit legacy versions before cutover.
+
+عند `13f2395` نجحت ٢٠ حالة متصفح بالمحاكاة و١٢ عينة إتاحة حية في بوابة المؤسسة. بقيت بوابة F09 الخاصة بالتركيب والاستعادة المستقلة مفتوحة، وكذلك إعادة التحقق من أخطاء مظهر المستأجر بعد الإصلاح المشترك.

@@ -101,4 +101,53 @@ Reproduce from the solution root using the project and filters in product.json. 
 
 ## Review candidate
 
-Implementation `12df1e2` adds immutable reviewer lists, bilingual stage validation, strict decimal scale and dispatch-time checks. The new HTTP cases in `src/Tests/Integration.Tests/Tests/Workflows/FlowAcceptanceTests.cs` include 51 purchases, three pages, three scans, claim expiry, late membership and delayed delivery. The clock fixture also replays alerts after closure. These are test cases awaiting execution. See [acceptance](ACCEPTANCE.md).
+Implementation `12df1e2` adds immutable reviewer lists, bilingual stage validation, strict decimal scale and dispatch-time checks. The new HTTP cases in `src/Tests/Integration.Tests/Tests/Workflows/FlowAcceptanceTests.cs` include 51 purchases, three pages, three scans, claim expiry, late membership and delayed delivery. The clock fixture also replays alerts after closure. See [acceptance](ACCEPTANCE.md).
+
+### Windows verification and cutover
+
+Candidate `6243319` includes the tenant permission cache change `6185137` and the legacy reviewer upgrade. Windows laptop, two logical processors for .NET, 13 December 2026. Initial Release build at `6185137` passed. Rebuilding with the migration and regression case passed with zero warnings and errors. Tests ran from those Release binaries.
+
+```powershell
+$env:DOTNET_PROCESSOR_COUNT = '2'
+dotnet build src/GhaylFlow.slnx -c Release -warnaserror -m:2
+dotnet test src/Tests/Workflows.Tests -c Release --no-build -m:2
+dotnet test src/Tests/Architecture.Tests -c Release --no-build -m:2
+dotnet test src/Tests/Integration.Tests -c Release --no-build -m:2 --filter 'FullyQualifiedName~Tests.Workflows.|FullyQualifiedName~TenantHeaderOverrideTests|FullyQualifiedName~PermissionCacheInvalidationTests' --logger trx
+```
+
+Workflows.Tests passed 11/11 and Architecture.Tests 64/64. Dashboard and admin production builds passed. The first dashboard command could not find tsc with the long Windows PATH. A process-local PATH containing Node, Windows, Git and Python resolved it. The handbook initially lacked marked. Running `npm ci --ignore-scripts --no-audit --no-fund` followed by `npm run docs:build` generated 18 articles. Commit `17ac0d2` normalizes CRLF input and includes the refreshed bilingual handbook. Repository validation and test discovery passed.
+
+The first Chromium run passed 18/18 mocked workflows cases with a single worker and the Vite port changed to 16711. Arabic dark and English light captures at 360 px showed readable values, mirrored labels and the keyboard focus ring on Save draft. The matrix also exercised 768 and 1440 px, both themes and both locales, and confirmed that 12.7500 is invalid while 12.750 is valid. The shell’s simulated SignalR connection printed warnings. This run does not prove live delivery or screen-reader accessibility.
+
+#### HTTP and PostgreSQL results
+
+38 passed, 0 failed and 0 skipped in the combined integration run (4 min 11 s reported by the runner). The TRX contains 17 `WorkflowTests.Flow_` cases, eight other workflow cases, eight tenant-header override cases and five permission cache invalidation cases. The disposable fixtures used PostgreSQL 18.7 and RustFS 1.0.7.
+
+- Concurrent drafts with equal OMR 12.750 payloads returned one ID. A change to 12.751 conflicted. Zero and 12.7500 were rejected. Corrections reject excess precision and preserve prior values for replay.
+- A late member could neither see the old group task nor decide it. Concurrent approval and reasoned rejection produced one final decision. The suite exercised early finance, requester, foreign-unit and foreign-tenant denial, two-seat approval and rejection, duplicate votes, return for correction and resubmission from the first stage.
+- A synthetic active version had its saved reviewer list removed to recreate the old JSON shape. The production Workflows initializer ran twice with a late member joining between calls. Request, revision, claim and complete decision history remained equal. After release, the late member received 403 while the original reviewer approved. The test covers a same-unit group. A role-only legacy path and foreign-unit remediation still require operator rehearsal on a restored copy.
+- A delegate with independent unit scope but no original seat lost alert eligibility when the grantor lost membership. The same delivery path succeeded before that change and suppressed a new notification afterwards. The automatic scanner also skipped an ineligible claim. Deferred escalation and reminder events replayed after approval were suppressed. Separate checks covered expired and revoked coverage, grantor identity, stale claims, outbox rollback, duplicate concurrent scans and a 23-hour local day.
+- 51 purchases submitted with descending due dates produced three eligible pages of 25, 25 and 1 in ascending order. Combined read time was 5,182 ms. Two concurrent scanner attempts and one replay took 9,798 ms combined. There were 51 unique reminder decisions and 51 still-pending requests. These are single-run elapsed times on a shared laptop. They do not measure sustained throughput or latency percentiles.
+
+#### Live purchase and restart
+
+Checkout `17ac0d2` used the same compiled server and client source as `6243319`. Windows, local Release API on 16710 and Vite on 16711. The disposable PostgreSQL, Valkey, RustFS and Mailpit services used random loopback ports. DbMigrator ran apply with seed and seed-demo before readiness returned 200. The probe used only synthetic demo tenants and sessions.
+
+`node scripts/check-live-flow.mjs --keyboard-matrix` ran with the local dashboard origin substituted by the harness. All twelve combinations of Arabic and English, light and dark, and widths 360, 768 and 1440 passed. Each requester entered OMR 12.750 and 2031-04-03, selected a path and submitted with the keyboard. A separate reviewer approved. Reloading showed the expected version, reviewer and four persisted actions. The additional Arabic requester and English reviewer case passed, including the disabled rejection control before entering a reason.
+
+Reproduce the restart probe on an isolated demo installation only. Use a new unit with three active members. Give the requester Request, the manager Approve and the finance reviewer approval authority in that unit. Keep all three in separate sessions. Use the following sequence.
+
+1. Make manager and finance the two reviewers of a unanimous stage. Have the manager reject before any approval. Confirm rejection and removal from finance’s queue.
+2. Publish a different path with manager then finance, with finance as escalation recipient for stage one. Post two concurrent copies of each draft with its own shared submission key and verify matching IDs. Submit one future-dated and one overdue purchase. Approve the future-dated purchase as manager.
+3. Save and activate a finance-only version two in the same family. Stop the API process including Hangfire, preserve the data services, restart, check readiness and sign in again. Confirm the original request still uses version one. Complete it as finance. Create a purchase under version two and reject it as finance.
+4. Wait for the recurring job to process the overdue purchase. Check persisted decisions and count notifications by action and distinct recipient for that request and tenant. Restart the API and scheduler again. Confirm the completed request has both reviewers and timestamps and no remaining tasks. Confirm the overdue request is still pending with one reminder and one escalation, then cancel it as requester.
+
+All four steps passed. The process was stopped twice. The earlier version and both decisions survived, a new version-two purchase was rejected by the sole finance stage, and the first refusal in the unanimous stage ended its separate purchase. One scheduled reminder yielded two rows for distinct recipients. One escalation yielded one row for one supervisor. The second restart preserved one decision per threshold and the overdue request remained pending until cancellation.
+
+During rapid navigation the server also logged two HTTP 500 errors from the shared tenant theme endpoint (`InvalidOperationException` while closing a connecting database connection), plus tenant resolution errors. The workflow assertions passed. These findings are reported separately to the shared infrastructure owner and require another check on the coordinated fix. No release approval is inferred.
+
+#### Dashboard accessibility and recovery
+
+A new disposable service set at `13f2395` ran the same Release binaries built from `6243319`. The only intervening changes were the handbook and browser tests. Two authenticated admin sessions read the Acme profile and opened the dashboard with Arabic RTL at 360 px and English LTR at 1440 px. Readiness was 200. The dashboard portion of `scripts/check-flow-accessibility.mjs` ran on port 16711 with one local browser. All twelve portal samples passed (Arabic/English, light/dark and 360/768/1440 px). Keyboard focus reached the subject field, moved back and returned visibly. The six axe rules covering color contrast, labels, button names, link names, select names and tabindex had no violations or incomplete checks. No horizontal overflow was detected. This check excluded the operator portal. Tajawal attribution and the SIL Open Font License remain in [the third-party notices](../THIRD-PARTY-NOTICES.md) and [the font license](../licenses/Tajawal-OFL.txt).
+
+The final Chromium workflow run at `13f2395` passed 20/20 in one minute with one worker. Reproduce with `npx playwright test tests/workflows --workers=1` inside `clients/dashboard`. The local harness used a temporary config for port 16711. Two added tests held the response until the localized loading message appeared, returned 503, then activated Retry with Enter and verified an empty list and disabled form in each language. The mocked routes still emitted SignalR negotiation warnings. The non-mocked keyboard and scheduler results are recorded separately above.
