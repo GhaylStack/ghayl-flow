@@ -107,6 +107,7 @@ public class IdentityModule : IModule
         // User services - focused single-responsibility services
         services.AddTransient<IUserRegistrationService, UserRegistrationService>();
         services.AddTransient<IUserProfileService, UserProfileService>();
+        services.AddTransient<IActiveUserDirectory, ActiveUserDirectory>();
         services.AddTransient<IUserStatusService, UserStatusService>();
         services.AddTransient<IUserRoleService, UserRoleService>();
         services.AddTransient<IUserPasswordService, UserPasswordService>();

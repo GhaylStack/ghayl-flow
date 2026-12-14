@@ -19,6 +19,12 @@ npm run test:e2e -- --project=chromium tests/workflows/
 
 The final two commands run inside the dashboard directory. The Playwright suite intercepts HTTP calls. To test real persistence, run the integration suite and repeat the workflow in [the local application](quickstart.md).
 
+## Check a clean migration
+
+Follow `src/Host/GhaylFlow.DbMigrator/README.md` with an empty, disposable database and test-only credentials. Before starting the API, run the migrator with `apply --seed`. Repeat against the same test database. Both runs should exit successfully without a web host, an avatar directory or an object store. Keep connection strings and passwords out of the test report.
+
+For legacy group steps, the migrator queries active user IDs within the tenant. It checks each candidate against the unit and role rules before pinning the eligible reviewers. The focused HTTP suite above includes the console dependency check and a case that preserves an existing claim and excludes someone who joins later.
+
 ## Manual acceptance
 
 1. Request a purchase of OMR 12.750. Confirm a reviewer must explain a rejection and that the decision appears in history.

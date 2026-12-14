@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace GhaylFlow.Modules.Workflows.Data;
 
 public sealed class WorkflowsDbInitializer(
-    WorkflowsDbContext dbContext, IOrganizationDuty duty, IUserProfileService users, IUserRoleService roles,
+    WorkflowsDbContext dbContext, IOrganizationDuty duty, IActiveUserDirectory users, IUserRoleService roles,
     ILogger<WorkflowsDbInitializer> logger) : IDbInitializer
 {
     public async Task MigrateAsync(CancellationToken cancellationToken)
@@ -49,9 +49,9 @@ public sealed class WorkflowsDbInitializer(
                 if (step.AssigneeKind == "Unit" && step.TargetId != definition.UnitId)
                     throw new InvalidOperationException($"Workflow version {definition.Id} requires a same-unit replacement before migration.");
                 var eligible = new List<Guid>();
-                foreach (var profile in await users.GetListAsync(ct).ConfigureAwait(false))
+                foreach (var id in await users.ListIdsAsync(ct).ConfigureAwait(false))
                 {
-                    if (!profile.IsActive || !Guid.TryParse(profile.Id, out var user)) continue;
+                    if (!Guid.TryParse(id, out var user)) continue;
                     bool assigned = step.AssigneeKind == "Unit"
                         ? await duty.IsEligibleAsync(tenant, user, definition.UnitId, WorkflowPermissions.Approve, ct).ConfigureAwait(false)
                         : await duty.HasActiveScopeAsync(tenant, user, definition.UnitId, WorkflowPermissions.Approve, ct).ConfigureAwait(false) &&

@@ -4,7 +4,9 @@ using Finbuckle.MultiTenant.Abstractions;
 using GhaylFlow.Framework.Eventing.Abstractions;
 using GhaylFlow.Framework.Shared.Multitenancy;
 using GhaylFlow.Framework.Persistence;
+using GhaylFlow.Modules.Identity.Contracts.Services;
 using GhaylFlow.Modules.Notifications.Data;
+using GhaylFlow.Modules.Organizations.Contracts;
 using GhaylFlow.Modules.Workflows.Contracts.Events;
 using GhaylFlow.Modules.Workflows.Contracts.v1;
 using GhaylFlow.Modules.Workflows.Data;
@@ -17,6 +19,31 @@ namespace Integration.Tests.Tests.Workflows;
 
 public sealed partial class WorkflowTests
 {
+    [Fact]
+    public async Task Flow_upgrade_can_resolve_reviewers_without_web_profile_or_storage_services()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var actor = await ActorAsync(admin);
+        using var scope = factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var tenant = await services.GetRequiredService<IMultiTenantStore<AppTenantInfo>>().GetAsync("root");
+        services.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = new MultiTenantContext<AppTenantInfo>(tenant);
+        var directory = services.GetRequiredService<IActiveUserDirectory>();
+        var ids = await directory.ListIdsAsync(TestContext.Current.CancellationToken);
+        ids.ShouldContain(actor.ToString());
+
+        // The console host has neither IWebHostEnvironment nor a profile image store.
+        var registrations = new ServiceCollection();
+        registrations.AddLogging();
+        registrations.AddSingleton(directory);
+        registrations.AddSingleton(services.GetRequiredService<WorkflowsDbContext>());
+        registrations.AddSingleton(services.GetRequiredService<IOrganizationDuty>());
+        registrations.AddSingleton(services.GetRequiredService<IUserRoleService>());
+        registrations.AddTransient<IDbInitializer, WorkflowsDbInitializer>();
+        await using var host = registrations.BuildServiceProvider();
+        await host.GetRequiredService<IDbInitializer>().MigrateAsync(TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public async Task Flow_upgrade_pins_a_legacy_group_once_and_preserves_a_pending_claim()
     {
