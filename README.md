@@ -28,11 +28,18 @@ Follow a purchase from draft to decision. See the current step, its deadline and
 
 ## Explore Ghayl Flow
 
-[![Ghayl Flow · Workflow approvals](site/showcase/en.webp)](https://ghaylstack.github.io/ghayl-flow/index.en.html#tour)
+<p align="center">
+  <a href="https://ghaylstack.github.io/ghayl-flow/index.en.html#tour">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/showcase/desktop-en-dark.png">
+      <img src="site/showcase/desktop-en-light.png" width="100%" alt="Ghayl Flow · Workflow approvals">
+    </picture>
+  </a>
+</p>
 
 <p align="center">
-  <a href="site/showcase/en.webp">English</a> ·
-  <a href="site/showcase/ar.webp">العربية</a> ·
+  <a href="site/showcase/desktop-en-light.png">English</a> ·
+  <a href="site/showcase/desktop-ar-light.png">العربية</a> ·
   <a href="docs/en/architecture.md">Architecture</a>
 </p>
 
