@@ -1,4 +1,9 @@
 {
+  "purchaseStatus": "حالة الطلب",
+  "purchaseAll": "كل الحالات",
+  "purchaseLate": "المتأخرة فقط",
+  "purchaseClear": "مسح عوامل التصفية",
+  "purchaseTotals": "المبالغ المطلوبة للسجلات المطابقة ({{number}})",
   "workflows": "الموافقات",
   "definitions": "مسارات الموافقة",
   "requests": "طلباتي",

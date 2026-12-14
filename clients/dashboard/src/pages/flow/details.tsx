@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { describe } from "@/lib/list-helpers";
 import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
+import { overdue } from "./review";
 
 export type Purchase = {
   id: string;
@@ -22,14 +23,12 @@ export function PurchaseAmount({ initial }: { initial?: number }) {
     }} /></label>;
 }
 
-export function FlowSummary({ row, timeZone }: { row: Purchase; timeZone?: string | null }) {
+export function FlowSummary({ row, late }: { row: Purchase; late: boolean }) {
   const { t } = useTranslation("workflows");
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: timeZone || "Asia/Muscat" }).format(new Date());
-  const overdue = row.due < today && ["Pending", "Draft", "Returned"].includes(row.request.status);
   return <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
     <bdi dir="ltr">{row.amount} {row.currency}</bdi>
     <span>{t("productDue")} <time dir="ltr" dateTime={row.due}>{row.due}</time></span>
-    {overdue && <strong className="text-destructive">{t("productOverdue")}</strong>}
+    {late && <strong className="text-destructive">{t("productOverdue")}</strong>}
   </div>;
 }
 
@@ -44,7 +43,7 @@ export function FlowDetails({ id, canNotify, revision, escalation, canRevise, ti
   const row = record.data?.[0];
   if (!row) return <p role="status">{t("loading")}</p>;
   return <div className="space-y-2 rounded-lg border p-3">
-    <FlowSummary row={row} timeZone={timeZone} />
+    <FlowSummary row={row} late={overdue(row, timeZone)} />
     {canRevise && <form className="grid gap-3 sm:grid-cols-2" onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);

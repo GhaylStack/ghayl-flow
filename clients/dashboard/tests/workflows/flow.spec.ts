@@ -8,6 +8,42 @@ const path = { id, familyId: id, name: "Service review", active: true, version: 
   preventSelfApproval: true, steps: [{ name: "Supervisor", assigneeKind: "User", targetId: id }] };
 
 for (const [language, title] of [["ar-OM", "موافقات الشراء"], ["en-US", "Purchase approvals"]] as const) {
+  test("Requester totals respect currency, status and local overdue dates " + language, async ({ page }) => {
+    const ar = language === "ar-OM";
+    await page.setViewportSize({ width: 360, height: 812 });
+    await page.clock.setFixedTime(new Date("2031-04-03T20:00:00Z"));
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path,
+      { ...path, id: "utc", steps: [{ ...path.steps[0], timeZone: "UTC" }] }]);
+    const purchase = (key: string, amount: number, status = "Pending", currency = "OMR", versionId = id) => ({
+      id: key, currency, amount, due: "2031-04-03",
+      request: { id: key, subject: key, versionId, status, step: 0 },
+    });
+    await mockJsonResponse(page, "**/api/v1/workflows/flow", [
+      ...Array.from({ length: 10 }, (_, index) => purchase("Bulk-" + index, 999999999999.999)),
+      purchase("Paper", 0.001, "Returned"), purchase("Denied", 0.002, "Rejected"),
+      purchase("Pens", 0.1, "Pending", "USD"), purchase("Ink", 0.2, "Pending", "USD", "utc"),
+    ]);
+    await page.goto("/flow?culture=" + language);
+    const summary = page.getByRole("status").filter({ hasText: ar ? "المبالغ المطلوبة" : "Requested amounts" });
+    await expect(summary).toContainText("9999999999999.993 OMR");
+    await expect(summary).toContainText("0.300 USD");
+    await page.getByRole("checkbox", { name: ar ? "المتأخرة فقط" : "Overdue only" }).press("Space");
+    await expect(summary).toContainText("9999999999999.991 OMR");
+    await expect(summary).toContainText("0.100 USD");
+    await page.getByRole("combobox", { name: ar ? "حالة الطلب" : "Request status" }).selectOption("Returned");
+    await expect(summary).toContainText("0.001 OMR");
+    await expect(summary).not.toContainText("USD");
+    await page.getByRole("searchbox").fill("Pens");
+    await expect(summary).toContainText("(0)");
+    await page.getByRole("button", { name: ar ? "مسح عوامل التصفية" : "Clear filters" }).press("Enter");
+    await expect(summary).toContainText("(14)");
+    await expect(page.getByRole("searchbox")).toHaveValue("");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   for (const width of [360, 768, 1440]) for (const theme of ["light", "dark"]) test("Flow requester workspace " + language + " " + theme + " " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     await page.addInitScript(mode => localStorage.setItem("GhaylFlow.theme", mode), theme);

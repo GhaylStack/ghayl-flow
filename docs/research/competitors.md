@@ -1,5 +1,11 @@
 # Ghayl Flow | مسارات الموافقة
 
+## Requester review · 14 December 2026
+
+[Camunda Tasklist](https://docs.camunda.io/docs/components/tasklist/userguide/using-tasklist/) describes filtering a queue to locate relevant assignments. Flow applies a separate status and overdue filter to a requester’s latest purchases. The matching count and amount per currency help the requester review returned items without combining currencies or changing reviewer queues. No competitor runtime was tested.
+
+توضح وثائق Camunda طريقة ترشيح قائمة المهام للوصول إلى التكليفات المطلوبة. يتيح غيل لمقدّم الطلب ترشيح مشترياته الأخيرة حسب الحالة والتأخير ومراجعة المبالغ بعملات منفصلة دون تغيير صندوق المراجع. اقتصرت المقارنة على الوثائق.
+
 ## Product decision
 
 A department coordinator needs to know who can approve a request now, why it stopped and which rules applied when it was submitted. Give requesters, managers and finance staff a shared decision history. Start with an ordered approval chain that survives a restart. External automation depends on reliable completion semantics.

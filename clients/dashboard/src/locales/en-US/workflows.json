@@ -1,4 +1,9 @@
 {
+  "purchaseStatus": "Request status",
+  "purchaseAll": "All statuses",
+  "purchaseLate": "Overdue only",
+  "purchaseClear": "Clear filters",
+  "purchaseTotals": "Requested amounts for matching records ({{number}})",
   "workflows": "Approvals",
   "definitions": "Approval paths",
   "requests": "My requests",

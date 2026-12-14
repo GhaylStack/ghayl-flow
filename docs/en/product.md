@@ -10,6 +10,14 @@ Open `/flow` in the organization dashboard with `Permissions.Workflows.Request` 
 
 Filter the latest 100 personal records on the page. Open a record for attachments, decisions and the pinned path version. The server checks workflow access on detail reads.
 
+## Review your recent purchases
+
+1. Under **My latest 100 records**, choose a **Request status** and switch on **Overdue only** to find work past its due day. The search box narrows the same list by subject, record ID, amount, currency or date. **Clear filters** resets these controls without changing the draft above.
+2. A draft, returned or pending purchase becomes overdue after its due day in the current step’s time zone. A missing zone falls back to Asia/Muscat. Refresh after midnight. An approved, rejected or cancelled request stays out of the overdue list.
+3. Check the matching count and each currency subtotal. For example, two requests for 0.100 and 0.200 OMR show 0.300 OMR. A 15 USD request appears separately. With all statuses selected, totals include unsuccessful and unfinished requests. Choose **Approved** to restrict the amounts to approvals, and clear **Overdue only**.
+
+Totals describe the matching personal records on this page. They cannot establish actual payments or spending across the organization. Reviewer inbox filters operate separately.
+
 ## API and persistence
 
 - POST `/api/v1/workflows/flow` accepts `CreatePurchaseCommand` and returns a workflow request UUID. Supply a unique submission key for each intended draft. An identical retry by the same tenant and requester returns the existing ID. A changed payload conflicts.
