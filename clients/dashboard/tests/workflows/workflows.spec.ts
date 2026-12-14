@@ -36,6 +36,40 @@ test("a delegated task submits the viewed revision and comment without a direct 
   expect((await posted).postDataJSON()).toEqual({ id, action: "Approve", expectedRevision: 3, comment: "Verified schedule" });
 });
 
+for (const culture of ["en-US", "ar-OM"]) {
+  test("task order resets the page and follows the server across pages in " + culture, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 820 });
+    const ar = culture === "ar-OM";
+    const requests: string[] = [];
+    await page.route("**/api/v1/workflows/tasks*", async route => {
+      const url = new URL(route.request().url());
+      requests.push(url.search);
+      const sort = url.searchParams.get("sort") ?? "due";
+      const current = url.searchParams.get("page") ?? "1";
+      await route.fulfill({ json: Array.from({ length: current === "1" ? 25 : 1 }, (_, i) => ({
+        ...row, id: id + i, subject: sort + "-" + current + "-" + i,
+      })) });
+    });
+    await page.goto("/workflows/tasks?culture=" + culture);
+    const order = page.getByRole("combobox", { name: ar ? "ترتيب المهام" : "Task order" });
+    const next = page.getByRole("button", { name: ar ? "التالي" : "Next", exact: true });
+    const first = page.locator("main a[href*='/workflows/requests/']").first();
+    await expect(order).toHaveValue("due");
+    await expect(first).toContainText("due-1-0");
+    await next.press("Enter");
+    await expect(first).toContainText("due-2-0");
+    await order.press("ArrowDown");
+    await expect(first).toContainText("oldest-1-0");
+    await next.press("Enter");
+    await expect(first).toContainText("oldest-2-0");
+    await order.press("ArrowDown");
+    await expect(first).toContainText("newest-1-0");
+    expect(requests).toEqual(["", "?page=2", "?sort=oldest", "?page=2&sort=oldest", "?sort=newest"]);
+    await order.press("Home");
+    await expect(first).toContainText("due-1-0");
+  });
+}
+
 test("Arabic request list uses the live RTL shell", async ({ page }) => {
   await mockJsonResponse(page, "**/api/v1/workflows/requests", [row]);
   await page.goto("/workflows/requests?culture=ar-OM");

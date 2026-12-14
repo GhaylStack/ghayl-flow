@@ -59,18 +59,31 @@ function NewRequest({ close }: { close: () => void }) {
 function Requests({ tasks }: { tasks: boolean }) {
   const { t } = useTranslation("workflows");
   const [page, setPage] = useState(1);
-  const rows = useWorkflow<RequestRow[]>(tasks ? page === 1 ? "tasks" : "tasks?page=" + page : "requests");
+  const [sort, setSort] = useState("due");
+  const query = new URLSearchParams();
+  if (page > 1) query.set("page", String(page));
+  if (sort !== "due") query.set("sort", sort);
+  const rows = useWorkflow<RequestRow[]>(tasks ? (query.size ? "tasks?" + query : "tasks") : "requests");
+  const visible = rows.isError || (tasks && rows.isFetching) ? undefined : rows.data;
   const [creating, setCreating] = useState(false);
   return <>{!tasks && <Button onClick={() => setCreating(true)}>{t("newRequest")}</Button>}
     {!tasks && creating && <NewRequest close={() => setCreating(false)} />}
+    {tasks && <label className="block text-sm font-medium">{t("queueOrder")}
+      <select className="mt-1 block w-full max-w-sm rounded-md border border-input bg-background px-3 py-2 text-foreground"
+        value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}>
+        <option value="due">{t("queueDue")}</option>
+        <option value="oldest">{t("queueOldest")}</option>
+        <option value="newest">{t("queueNewest")}</option>
+      </select>
+    </label>}
     {rows.error && <ErrorBand message={describe(rows.error)} />}
-    <EntityListCard className="divide-y px-4">{rows.data?.map(r => <Link className="flex justify-between gap-2 py-4" key={r.id}
+    <EntityListCard className="divide-y px-4">{visible?.map(r => <Link className="flex justify-between gap-2 py-4" key={r.id}
       to={"/workflows/requests/"+r.id}><strong className="min-w-0 break-words"><bdi>{r.subject}</bdi></strong>
       <span>{t(r.status)} {r.due && <time dir="ltr">{r.due}</time>}</span></Link>)}
-      {!rows.data?.length && <p className="py-4">{t(rows.isPending ? "loading" : "empty")}</p>}</EntityListCard>
+      {!rows.error && !visible?.length && <p role="status" className="py-4">{t(rows.isPending || rows.isFetching ? "loading" : "empty")}</p>}</EntityListCard>
     {tasks && <div className="flex gap-2">
       <Button variant="outline" disabled={page === 1 || rows.isPending} onClick={() => setPage(page - 1)}>{t("prevPage")}</Button>
-      <Button variant="outline" disabled={rows.data?.length !== 25} onClick={() => setPage(page + 1)}>{t("nextPage")}</Button>
+      <Button variant="outline" disabled={visible?.length !== 25 || page >= 10000} onClick={() => setPage(page + 1)}>{t("nextPage")}</Button>
     </div>}</>;
 }
 

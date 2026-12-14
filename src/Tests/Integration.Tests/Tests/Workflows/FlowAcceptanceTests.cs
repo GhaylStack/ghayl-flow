@@ -214,9 +214,12 @@ public sealed partial class WorkflowTests
         {
             var id = await PostAsync(admin, "flow", new CreatePurchaseCommand(path, Guid.NewGuid(), "Paper",
                 12.750m, "OMR", start.AddDays(i)));
-            (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
             ids.Add(id);
         }
+        // Draft creation, submission and purchase deadlines deliberately differ.
+        var submitted = ids.Skip(1).Append(ids[0]).ToArray();
+        foreach (var id in submitted)
+            (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
         ids.Reverse();
         var watch = Stopwatch.StartNew();
         var rows = new List<WorkflowRequestDto>();
@@ -228,6 +231,19 @@ public sealed partial class WorkflowTests
         }
         rows.Select(row => row.Id).ShouldBe(ids);
         var pages = watch.ElapsedMilliseconds;
+        foreach (var sort in new[] { "oldest", "newest" })
+        {
+            var ordered = new List<Guid>();
+            for (int page = 1; page <= 3; page++)
+            {
+                var batch = await reviewer.GetFromJsonAsync<List<WorkflowRequestDto>>($"{Base}/tasks?page={page}&sort={sort}");
+                batch!.Count.ShouldBe(page == 3 ? 1 : 25);
+                ordered.AddRange(batch.Select(row => row.Id));
+            }
+            ordered.ShouldBe(sort == "oldest" ? submitted : submitted.Reverse().ToArray());
+        }
+        foreach (var unsupported in new[] { "priority", "Newest", "", "oldest&sort=newest" })
+            (await reviewer.GetAsync($"{Base}/tasks?sort={unsupported}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         using var lookup = factory.Services.CreateScope();
         var tenant = await lookup.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo>>().GetAsync("root");
         async Task Scan()

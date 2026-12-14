@@ -41,6 +41,6 @@ public sealed record RevokeWorkflowDelegationCommand(Guid Id) : ICommand<Guid>;
 public sealed record AttachWorkflowFileCommand(Guid Id, Guid FileId) : ICommand<Guid>;
 public sealed record ListWorkflowDefinitionsQuery : IQuery<IReadOnlyList<DefinitionVersionDto>>;
 public sealed record ListMyWorkflowRequestsQuery : IQuery<IReadOnlyList<WorkflowRequestDto>>;
-public sealed record ListWorkflowTasksQuery(int Page = 1) : IQuery<IReadOnlyList<WorkflowRequestDto>>;
+public sealed record ListWorkflowTasksQuery(int Page = 1, string Sort = "due") : IQuery<IReadOnlyList<WorkflowRequestDto>>;
 public sealed record GetWorkflowRequestQuery(Guid Id) : IQuery<WorkflowDetailsDto>;
 public sealed record ListWorkflowDelegationsQuery : IQuery<IReadOnlyList<WorkflowDelegationDto>>;

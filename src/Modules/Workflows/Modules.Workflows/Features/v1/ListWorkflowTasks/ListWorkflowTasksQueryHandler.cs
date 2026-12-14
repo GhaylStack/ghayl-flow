@@ -23,13 +23,30 @@ public sealed class ListWorkflowTasksQueryHandler(WorkflowsDbContext db, Workflo
             g.StartsAt <= now && g.EndsAt > now).Select(g => g.GrantorId)
             .ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
         possible.Add(actor);
-        var pending = from request in db.Requests.AsNoTracking()
+        var candidates = from request in db.Requests.AsNoTracking()
             join path in db.Definitions.AsNoTracking() on request.VersionId equals path.Id
             join purchase in db.Purchases.AsNoTracking() on request.Id equals purchase.RequestId into purchases
             from purchase in purchases.DefaultIfEmpty()
             where request.Status == "Pending"
-            orderby purchase.Due, request.Id
             select new { request, path, Due = (DateOnly?)purchase.Due };
+        // Use the most recent submission revision, not draft creation or later reminders.
+        // Keep the deadline query independent of the decision history.
+        var dated = candidates.Select(x => new
+        {
+            Row = x,
+            Submitted = db.Decisions.Where(d => d.TenantId == x.request.TenantId &&
+                    d.RequestId == x.request.Id && d.Action == "Submit")
+                .OrderByDescending(d => d.Revision).Select(d => (DateTimeOffset?)d.At).FirstOrDefault()
+        });
+        var pending = query.Sort switch
+        {
+            "due" => candidates.OrderBy(x => x.Due).ThenBy(x => x.request.Id),
+            "oldest" => dated.OrderBy(x => x.Submitted == null).ThenBy(x => x.Submitted)
+                .ThenBy(x => x.Row.request.Id).Select(x => x.Row),
+            "newest" => dated.OrderBy(x => x.Submitted == null).ThenByDescending(x => x.Submitted)
+                .ThenBy(x => x.Row.request.Id).Select(x => x.Row),
+            _ => throw WorkflowWriter.Conflict()
+        };
         int offset = 0;
         while (result.Count < 25)
         {
