@@ -211,3 +211,15 @@ The final Release unit suite with the additional retry tests passed 27/27. Two d
 After the initial full build, targeted Release builds with `--no-dependencies --no-restore -warnaserror -m:2` rebuilt the changed workflow module and both hosts. Both `dotnet publish --no-build` outputs reported `1.1.0+42ffce8c1080bc0ebff4d2d948334f9466cbad21` for the host and workflow module DLLs. Unchanged dependencies used the preceding Release build. No migration was added.
 
 The final `dotnet test src/Tests/Integration.Tests -c Release --no-build -m:2 --filter 'FullyQualifiedName~WorkflowTests.Flow_'` run passed 18/18 in 3 min 52 s reported. Test source in this evidence commit includes the indexer correction and two unit cases described above. A third 51 OMR purchase reached Finance through the HTTP API. The final approval ran the production command handler in an isolated reviewer scope with its own operator binding. The test read back the approving actor, matching tenant, unit, outcome and revision from the committed PostgreSQL records and verified the queued state over HTTP. The host-wide binding stayed disabled, so explicit dispatch failed without using a socket. Applying the failure transitions through the real store exposed the retry count, next attempt and terminal failure on the request. The integration test did not wait for a timed dispatcher wake-up. No external service was contacted.
+
+## Preview endpoint naming correction
+
+GitHub job `151331351946` reported 63 of 64 architecture tests passing. At `530c56e904917fec99a740a6de307ffef7818a31`, the endpoint class and mapping method use the accepted Get prefix. The public operation remains `PreviewPurchaseRoute` on `POST /api/v1/workflows/flow/preview` with the ManageDefinitions permission. No checks or tests changed.
+
+On the local Windows host with `DOTNET_PROCESSOR_COUNT=2`, each project below built in sequence with `dotnet build <project> -c Release --no-restore --no-dependencies -m:2 -warnaserror` using existing Release dependencies. All three builds reported zero warnings and zero errors.
+
+- `src/Modules/Workflows/Modules.Workflows`
+- `src/Host/GhaylFlow.Api`
+- `src/Tests/Architecture.Tests`
+
+The workflow module in the test output reported ProductVersion `1.1.0+530c56e904917fec99a740a6de307ffef7818a31`. The command `dotnet test src/Tests/Architecture.Tests -c Release --no-build --no-restore -m:2 -warnaserror --logger "console;verbosity=normal"` passed 64/64 in 35.4445 seconds, including `EndpointConventionTests.Endpoint_Names_Should_Follow_Convention`. This targeted check did not rerun HTTP, deployment or hosted CI.
