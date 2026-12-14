@@ -45,7 +45,7 @@ public sealed class WorkflowsModule : IModule
         builder.Services.AddScoped<IFileAccessPolicy, WorkflowFilePolicy>();
         builder.Services.AddHeroDbContext<WorkflowsDbContext>();
         builder.Services.AddScoped<IDbInitializer, WorkflowsDbInitializer>();
-        _ = FlowCallback.Read(builder.Configuration);
+        builder.Services.AddSingleton(new FlowCallbackBinding(FlowCallback.Read(builder.Configuration)));
         builder.Services.AddIntegrationEventHandlers(typeof(WorkflowsModule).Assembly);
         builder.Services.AddScoped<WorkflowAccess>();
         builder.Services.AddScoped<WorkflowWriter>();

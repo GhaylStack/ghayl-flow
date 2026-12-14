@@ -31,6 +31,7 @@ public sealed class FlowRoutingTests
     private static IConfigurationRoot Settings(Guid unit, byte[] key) =>
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["EventingOptions:OutboxBatchSize"] = "1",
             ["FlowCallback:Enabled"] = "true", ["FlowCallback:TenantId"] = "demo",
             ["FlowCallback:UnitId"] = unit.ToString(), ["FlowCallback:Endpoint"] = "https://review.example.org/outcome",
             ["FlowCallback:AllowedHost"] = "review.example.org", ["FlowCallback:AllowedIPv4"] = "93.184.216.34",
@@ -44,6 +45,11 @@ public sealed class FlowRoutingTests
     [InlineData("FlowCallback:AllowedIPv4", "169.254.169.254")]
     [InlineData("FlowCallback:AllowedIPv4", "10.1.1.1")]
     [InlineData("FlowCallback:SigningKey", "")]
+    [InlineData("EventingOptions:OutboxBatchSize", "100")]
+    [InlineData("EventingOptions:OutboxBatchSize", "0")]
+    [InlineData("EventingOptions:OutboxBatchSize", "2")]
+    [InlineData("EventingOptions:OutboxClaimLeaseSeconds", "299")]
+    [InlineData("EventingOptions:EnableInbox", "false")]
     [InlineData("EventingOptions:OutboxMaxRetries", "11")]
     public void Invalid_operator_bindings_fail_closed(string field, string value)
     {

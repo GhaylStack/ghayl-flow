@@ -13,6 +13,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace GhaylFlow.Modules.Workflows.Features;
 
+public sealed record FlowCallbackBinding(FlowCallback? Target);
+
 // One explicit operator binding. No URI, credentials or purchase details are persisted with the event.
 public sealed class FlowCallback
 {
@@ -43,6 +45,9 @@ public sealed class FlowCallback
         var options = configuration.GetSection(nameof(EventingOptions)).Get<EventingOptions>() ?? new EventingOptions();
         var secret = new byte[32];
         if (!string.Equals(options.Provider, "InMemory", StringComparison.OrdinalIgnoreCase) ||
+            // A dispatcher leases the entire batch before serial delivery. Do not let other events
+            // consume the callback's lease. Keep the five-second transport well inside that lease.
+            options.OutboxBatchSize != 1 || options.OutboxClaimLeaseSeconds < 300 || !options.EnableInbox ||
             options.OutboxMaxRetries is < 1 or > 10 ||
             section["TenantId"] is not { Length: > 0 } tenantId ||
             !Guid.TryParse(section["UnitId"], out var unitId) || unitId == Guid.Empty ||
@@ -137,13 +142,13 @@ public sealed class FlowCallback
     }
 }
 
-public sealed class FlowCallbackHandler(WorkflowsDbContext db, IConfiguration configuration, TimeProvider clock)
+public sealed class FlowCallbackHandler(WorkflowsDbContext db, FlowCallbackBinding binding, TimeProvider clock)
     : IIntegrationEventHandler<FlowCompletedEvent>
 {
     public async Task HandleAsync(FlowCompletedEvent @event, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(@event);
-        var callback = FlowCallback.Read(configuration) ?? throw new InvalidOperationException("Flow callback disabled.");
+        var callback = binding.Target ?? throw new InvalidOperationException("Flow callback disabled.");
         if (db.TenantInfo?.Id != @event.TenantId || !await db.Requests.AnyAsync(r =>
             r.TenantId == @event.TenantId && r.UnitId == @event.UnitId && r.Id == @event.RequestId &&
             r.SourceType == "GhaylFlow" && r.Status == @event.Outcome && r.Revision == @event.Revision, ct).ConfigureAwait(false))
