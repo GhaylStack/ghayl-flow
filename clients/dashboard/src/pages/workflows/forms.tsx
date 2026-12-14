@@ -42,14 +42,15 @@ function Preview({ unit, steps }: { unit: string; steps: Step[] }) {
   const preview = useMutation({ mutationFn: (payload: string) =>
     apiFetch<number[]>("/api/v1/workflows/flow/preview", { method: "POST", body: payload }) });
   const current = preview.variables === body;
-  return <fieldset className="space-y-2 rounded-md border p-3" onKeyDown={e => {
-    if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
-  }}>
+  const preventSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") e.preventDefault();
+  };
+  return <fieldset className="space-y-2 rounded-md border p-3">
     <legend>{t("simulation")}</legend>
     <p className="text-sm text-muted-foreground">{t("sampleHint")}</p>
     <div className="grid gap-2 sm:grid-cols-2">
-      <label>{t("sampleAmount")}<Input dir="ltr" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} /></label>
-      <label>{t("sampleCurrency")}<Input dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></label>
+      <label>{t("sampleAmount")}<Input onKeyDown={preventSubmit} dir="ltr" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} /></label>
+      <label>{t("sampleCurrency")}<Input onKeyDown={preventSubmit} dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></label>
     </div>
     <Button type="button" variant="outline" disabled={!unit || preview.isPending || !/^[A-Z]{3}$/.test(currency) ||
       !/^[0-9]{1,12}([.][0-9]{1,3})?$/.test(amount) || Number(amount) <= 0}
