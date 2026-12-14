@@ -321,6 +321,7 @@ function AccordionSection({
         <div className="min-h-0 overflow-hidden">
           <div
             aria-hidden={!isOpen}
+            inert={!isOpen}
             className={cn(
               "space-y-0.5",
               "transition-opacity ease-[var(--ease-out-cubic)]",
