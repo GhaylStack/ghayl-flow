@@ -125,7 +125,7 @@ def create(api, marker):
     actor = api.call("/api/v1/identity/profile")["id"]
     base = "/api/v1/workflows/definitions"
     version = api.call(base, dict(unitId=unit, name="Synthetic approval", preventSelfApproval=True,
-                       steps=[dict(name="Review", assigneeKind="User", targetId=actor)]))
+                       steps=[dict(name="Review", arabicName="مراجعة", assigneeKind="User", targetId=actor)]))
     api.call(base + "/activate", dict(id=version))
     payload = dict(versionId=version, subject=marker, submissionKey=str(uuid.uuid4()),
                    amount=12.75, currency="OMR", due="2031-04-03")
@@ -149,6 +149,7 @@ def create(api, marker):
             drafts = client.call(ROUTE + "?requestId=" + str(uuid.UUID(new_id)))
             require(new_id != request and len(drafts) == 1 and drafts[0]["request"]["subject"] == other,
                     "Recovered draft write missing")
+            return other
     return verify
 
 
@@ -192,7 +193,10 @@ def recover(marker, verify):
         require(all(f"{k}={v}" in values for k, v in settings.items()), "Recovery overrides missing")
         binding = command("docker", "port", cid, "8080/tcp").decode().strip()
         require(re.fullmatch(r"127\.0\.0\.1:\d+", binding), "Unexpected recovery binding")
-        verify(Api(int(binding.split(":")[1])), recovered=True)
+        other = verify(Api(int(binding.split(":")[1])), recovered=True)
+        verify_database(db, other)
+        require(sql(SOURCE, f"SELECT count(*) FROM {TABLE} t WHERE strpos(row_to_json(t)::text, '{other}') > 0")
+                == b"0", "Recovery write reached the original database")
         require(sql(db, f"SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname='{db}' AND usename='{APP}')")
                 == b"t", "Missing recovery application connection")
     finally:
