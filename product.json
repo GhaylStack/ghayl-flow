@@ -12,7 +12,7 @@
   "unit_project": "Workflows.Tests",
   "e2e_test": "tests/workflows/flow.spec.ts",
   "integration_filter": "FullyQualifiedName~WorkflowTests.Flow_",
-  "stage": "private-development",
+  "stage": "development-preview",
   "execution": {
     "model": "gpt-6.3-astra",
     "reasoning_effort": "medium",
