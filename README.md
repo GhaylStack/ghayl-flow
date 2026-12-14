@@ -21,7 +21,9 @@ Follow a purchase from draft to decision. See the current step, its deadline and
 </p>
 
 <p align="center">
-  <a href="https://github.com/GhaylStack/ghayl-flow/actions/workflows/ci.yml"><img alt="Product CI · Pull requests" src="https://github.com/GhaylStack/ghayl-flow/actions/workflows/ci.yml/badge.svg?event=pull_request"></a>
+  <a href="https://github.com/GhaylStack/ghayl-flow/actions/workflows/ci.yml"><img alt="Product CI" src="https://github.com/GhaylStack/ghayl-flow/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/GhaylStack/ghayl-flow/actions/workflows/codeql.yml"><img alt="CodeQL Analysis" src="https://github.com/GhaylStack/ghayl-flow/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/GhaylStack/ghayl-flow/actions/workflows/documentation.yml"><img alt="Documentation" src="https://github.com/GhaylStack/ghayl-flow/actions/workflows/documentation.yml/badge.svg?branch=main"></a>
 </p>
 
 <p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="RELEASE-CHECKLIST.md">Release checklist</a></p>
