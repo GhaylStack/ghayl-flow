@@ -47,7 +47,7 @@ public sealed partial class WorkflowTests
         }
         var completed = await DetailsAsync(admin, id);
         completed.Request.Status.ShouldBe("Approved");
-        completed.History.Last().ActorId.ShouldBe(reviewer);
+        completed.History[^1].ActorId.ShouldBe(reviewer);
         completed.Callback!.State.ShouldBe("Queued");
         var store = services.GetRequiredService<IOutboxStore>();
         var correlation = $"flow-result-{id:N}";

@@ -1,4 +1,10 @@
 using System.Net;
+using GhaylFlow.Framework.Eventing;
+using GhaylFlow.Framework.Eventing.Abstractions;
+using GhaylFlow.Framework.Eventing.Outbox;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
 using System.Security.Cryptography;
 using System.Text;
 using GhaylFlow.Modules.Workflows.Contracts.v1;
@@ -76,6 +82,36 @@ public sealed class FlowRoutingTests
         await Should.ThrowAsync<InvalidOperationException>(() => callback.SendAsync(message, TimeProvider.System, receiver, ct));
         await Should.ThrowAsync<InvalidOperationException>(() => callback.SendAsync(message with { TenantId = "foreign" },
             TimeProvider.System, receiver, ct));
+        receiver.Calls.ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public async Task Failed_receipt_retries_then_exhausts_the_attempt_budget(int failures, bool dead)
+    {
+        var unit = Guid.NewGuid();
+        var key = RandomNumberGenerator.GetBytes(32);
+        var callback = FlowCallback.Read(Settings(unit, key))!;
+        var message = callback.Create("demo", unit, Guid.NewGuid(), 4, "Rejected", DateTime.UtcNow)!;
+        var ct = TestContext.Current.CancellationToken;
+        using var receiver = new Receiver(key);
+        await callback.SendAsync(message, TimeProvider.System, receiver, ct);
+        var store = Substitute.For<IOutboxStore>();
+        var row = new OutboxMessage { Id = message.Id, Type = "Outcome", Payload = "test", RetryCount = failures };
+        store.ClaimBatchAsync(1, Arg.Any<string>(), TimeSpan.FromSeconds(300), ct)
+            .Returns(Task.FromResult<IReadOnlyList<OutboxMessage>>([row]));
+        var serializer = Substitute.For<IEventSerializer>();
+        serializer.Deserialize(row.Payload, row.Type).Returns(message);
+        var bus = Substitute.For<IEventBus>();
+        var receiptError = await Should.ThrowAsync<InvalidOperationException>(() => callback.SendAsync(message, TimeProvider.System, receiver, ct));
+        bus.PublishAsync(message, ct).Returns(Task.FromException(receiptError));
+        var dispatcher = new OutboxDispatcher(store, bus, serializer,
+            Options.Create(new EventingOptions { OutboxBatchSize = 1, OutboxMaxRetries = 2 }),
+            NullLogger<OutboxDispatcher>.Instance);
+        await dispatcher.DispatchAsync(ct);
+        await store.Received(1).MarkAsFailedAsync(row, Arg.Any<string>(), dead, ct);
+        await store.DidNotReceive().MarkAsProcessedAsync(row, ct);
         receiver.Calls.ShouldBe(2);
     }
 
