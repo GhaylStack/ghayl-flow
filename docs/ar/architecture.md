@@ -20,4 +20,4 @@
 
 يشترك الخادم وDbMigrator في تسجيل الوحدات. نفّذ الترحيلات عبر DbMigrator واستخدم مشاريع العقود للمراجع بين الوحدات.
 
-[GitHub](https://github.com/GhaylStack/ghayl-flow/tree/codex/ghayl-experience/src/Modules/Workflows) · [التطوير](development.md)
+[GitHub](https://github.com/GhaylStack/ghayl-flow/tree/preview/src/Modules/Workflows) · [التطوير](development.md)

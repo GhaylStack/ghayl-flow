@@ -2,7 +2,7 @@
 
 ## Try the sample
 
-[Open the interactive tour](https://ghaylstack.github.io/ghayl-flow/index.en.html#tour) without an account or install. For offline use, [download the source ZIP](https://github.com/GhaylStack/ghayl-flow/archive/refs/heads/codex/ghayl-experience.zip), extract it to a short path and open `site/index.en.html`. The demo runs in your browser with sample data.
+[Open the interactive tour](https://ghaylstack.github.io/ghayl-flow/index.en.html#tour) without an account or install. For offline use, [download the source ZIP](https://github.com/GhaylStack/ghayl-flow/archive/refs/heads/preview.zip), extract it to a short path and open `site/index.en.html`. The demo runs in your browser with sample data.
 
 ## Start the application
 
@@ -15,7 +15,7 @@ This is a development source snapshot. To run the API, Admin and Dashboard, use 
 For Git, run the first two commands to clone the preview. For ZIP, open the extracted folder and start with `dotnet --version`.
 
 ```sh
-git clone --branch codex/ghayl-experience https://github.com/GhaylStack/ghayl-flow.git
+git clone --branch preview https://github.com/GhaylStack/ghayl-flow.git
 cd ghayl-flow
 dotnet --version
 node --version
