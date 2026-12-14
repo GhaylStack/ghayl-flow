@@ -76,8 +76,8 @@ public sealed partial class WorkflowTests
             if (amount >= 50m) (await ActAsync(second, id, 4, "Approve")).EnsureSuccessStatusCode();
             var result = await DetailsAsync(admin, id);
             result.Request.Status.ShouldBe("Approved");
-            result.Route!.ToArray().ShouldBe(indices!);
-            result.History.Where(h => h.Action == "Approve").Select(h => h.Step).ToArray().ShouldBe(indices!);
+            result.Route!.ToArray().ShouldBe(indices);
+            result.History.Where(h => h.Action == "Approve").Select(h => h.Step).ToArray().ShouldBe(indices);
             result.Callback.ShouldBeNull();
             if (amount == 50m)
                 await CheckCallbackJournalAsync(admin, unit, id, result.Request.Revision);
