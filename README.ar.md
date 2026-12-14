@@ -6,7 +6,7 @@
 يستطيع مقدم الطلب رفع طلب شراء ومتابعة القرارات بالترتيب، ويطّلع المراجع على نسخة مسار الموافقة المستخدمة.</p>
 
 <p align="center" dir="rtl">
-  <a href="https://ghaylstack.github.io/ghayl-flow/#tour"><strong>جرّب غيل فلو الآن ←</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-flow/#example"><strong>جرّب غيل فلو الآن ←</strong></a> ·
   <a href="https://github.com/GhaylStack/ghayl-flow/archive/refs/heads/preview.zip"><strong>نزّل المصدر ZIP</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-flow/docs/ar/quickstart/"><strong>شغّل التطبيق محليًا ←</strong></a>
 </p>

@@ -6,7 +6,7 @@
 A requester can submit a purchase and follow decisions in sequence. A reviewer can see the exact path version used.</p>
 
 <p align="center">
-  <a href="https://ghaylstack.github.io/ghayl-flow/index.en.html#tour"><strong>Try the interactive demo →</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-flow/index.en.html#example"><strong>Try the interactive demo →</strong></a> ·
   <a href="https://github.com/GhaylStack/ghayl-flow/archive/refs/heads/preview.zip"><strong>Download source ZIP</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-flow/docs/en/quickstart/"><strong>Run locally →</strong></a>
 </p>
