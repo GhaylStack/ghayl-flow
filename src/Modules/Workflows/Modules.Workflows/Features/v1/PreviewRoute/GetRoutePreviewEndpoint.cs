@@ -8,9 +8,9 @@ using Microsoft.AspNetCore.Routing;
 
 namespace GhaylFlow.Modules.Workflows.Features.v1.PreviewRoute;
 
-public static class PreviewRouteEndpoint
+public static class GetRoutePreviewEndpoint
 {
-    internal static RouteHandlerBuilder MapPreviewRouteEndpoint(this IEndpointRouteBuilder endpoints) =>
+    internal static RouteHandlerBuilder MapGetRoutePreviewEndpoint(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapPost("/flow/preview", async (PreviewRouteCommand command, IMediator mediator, CancellationToken ct) =>
             Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false)))
             .WithName("PreviewPurchaseRoute").RequirePermission(WorkflowPermissions.ManageDefinitions);

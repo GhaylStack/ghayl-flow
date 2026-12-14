@@ -80,7 +80,7 @@ public sealed class WorkflowsModule : IModule
         group.MapListWorkflowUnitsEndpoint();
         group.MapGetWorkflowRequestEndpoint();
         group.MapListWorkflowDelegationsEndpoint();
-        group.MapPreviewRouteEndpoint();
+        group.MapGetRoutePreviewEndpoint();
         group.MapCreatePurchaseEndpoint();
         group.MapListPurchasesEndpoint();
     }
