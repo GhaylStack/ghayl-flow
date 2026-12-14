@@ -43,3 +43,11 @@ Each rule matches its currency exactly. The minimum is inclusive and the optiona
 For a connected unit, open an approved or rejected purchase and refresh **Outcome delivery**. A retry shows the failure count and next attempt. A verified receipt confirms a signed response. If delivery stops, ask the operator to reconcile the request ID at the receiver before considering recovery. Never resubmit the purchase to retry a notification.
 
 [Deployment](deployment.md) · [Limits](known-limitations.md) · [Competitor research](../research/competitors.md)
+
+## Purchase preview decisions
+
+Enter a positive amount with up to three decimal places and select the currency. The preview shows stages selected by the server and explains skipped stages. The lower bound is inclusive and the upper bound exclusive. Preview again after changing the amount, currency or rule.
+
+## Order the task inbox
+
+The inbox defaults to due-date order. Choose oldest or newest by the latest submission to change the order and return to page one. Each row continues to show its due date. Assignment and delegation are checked before an item counts towards a page.
