@@ -2,18 +2,19 @@
   <a href="https://ghaylstack.github.io/ghayl-flow/"><img src="branding/showcase/cover-ar.svg" width="100%" alt="غيل فلو — أتمتة الإجراءات والموافقات"></a>
 </p>
 
-<p align="center" dir="rtl"><strong>تابع طلب الشراء في كل مرحلة من مراحل الاعتماد.</strong><br>
-يستطيع مقدم الطلب رفع طلب شراء ومتابعة القرارات بالترتيب، ويطّلع المراجع على نسخة مسار الموافقة المستخدمة.</p>
+<p align="center" dir="rtl"><strong>اعرف أين توقّف الطلب ومَن يملك القرار.</strong><br>
+يتابع فريق المشتريات الطلب من المسودة إلى القرار. تظهر الخطوة الحالية ومهلة المراجعة والتفويض، فيقلّ التنقّل بين الرسائل لمعرفة من عليه أن يتصرّف.</p>
 
 <p align="center" dir="rtl">
-  <a href="https://ghaylstack.github.io/ghayl-flow/#example"><strong>جرّب غيل فلو الآن ←</strong></a> ·
-  <a href="https://github.com/GhaylStack/ghayl-flow/archive/refs/heads/preview.zip"><strong>نزّل المصدر ZIP</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-flow/docs/ar/quickstart/"><strong>شغّل التطبيق محليًا ←</strong></a>
+  <a href="https://ghaylstack.github.io/ghayl-flow/#case"><strong>جرّب المثال ←</strong></a> ·
+  <a href="https://github.com/GhaylStack/ghayl-flow/releases/download/source-2026.12/ghayl-flow-2026.12-source.zip"><strong>نزّل المصدر ZIP</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-flow/#start"><strong>شغّل التطبيق محليًا ←</strong></a>
+  · <a href="https://github.com/GhaylStack/ghayl-flow/releases/download/source-2026.12/ghayl-flow-2026.12-source.zip.sha256">SHA-256</a>
 </p>
 
 <p align="center" dir="rtl">
   <a href="https://ghaylstack.github.io/ghayl-flow/#modules">المميزات</a> ·
-  <a href="https://ghaylstack.github.io/ghayl-flow/#case">جرّب قرارًا</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-flow/#records">بيانات المثال</a> ·
   <a href="https://ghaylstack.github.io/ghayl-flow/#architecture">بنية النظام</a> ·
   <a href="https://ghaylstack.github.io/ghayl-flow/docs/ar/">دليل المطوّر</a> ·
   <a href="START-HERE.md">التجربة دون اتصال</a>
@@ -41,7 +42,9 @@
 
 ### جرّب التطبيق في المتصفّح
 
-[افتح المثال](https://ghaylstack.github.io/ghayl-flow/). غيّر الحدّ المالي وراقب الطلبات التي تنتقل إلى المالية، وجرّب مبلغًا يساوي الحد بالضبط. استخدم زر الإعادة للبدء من جديد. تعمل التجربة ببيانات افتراضية دون حساب.
+**[تجديد عقد الصيانة](https://ghaylstack.github.io/ghayl-flow/#case)** · طلب تجديد بقيمة ٤٬٨٠٠ ريال عُماني ينتظر قرار مسؤول المشتريات. راقب كيف يغيّر التفويض الساري صاحب القرار وما يسجّله المسار بعد المراجعة.
+
+[تمرين إضافي](https://ghaylstack.github.io/ghayl-flow/#example). غيّر الحدّ المالي وراقب الطلبات التي تنتقل إلى المالية، وجرّب مبلغًا يساوي الحد بالضبط. استخدم زر الإعادة للبدء من جديد. تعمل التجربة ببيانات افتراضية دون حساب.
 
 ### أول مهمة بعد التشغيل المحلي
 
@@ -77,9 +80,11 @@
 
 ### 1. جهّز بيئة العمل
 
-فكّ [ملف المصدر](https://github.com/GhaylStack/ghayl-flow/archive/refs/heads/preview.zip) في مسار قصير. افتح `site/index.html` لتجربة المثال دون اتصال. لتشغيل التطبيق كاملًا استخدم بيئة تطوير معزولة. ثبّت حزمة تطوير ‎.NET بالإصدار 11.0.101 وNode.js بالإصدار 26.14.0 وشغّل Docker بحاويات لينكس.
+نزّل [مصدر 2026.12](https://github.com/GhaylStack/ghayl-flow/releases/download/source-2026.12/ghayl-flow-2026.12-source.zip) و[ملف التحقق](https://github.com/GhaylStack/ghayl-flow/releases/download/source-2026.12/ghayl-flow-2026.12-source.zip.sha256). قارن بصمة الملف قبل فكّه وفق [خطوات البدء](START-HERE.md).
 
-شغّل Docker أولًا. احتفظ بنسخة احتياطية من البيانات الدائمة والمفاتيح قبل الترقية.
+فكّ ملف المصدر في مسار قصير. افتح `site/index.html` لتجربة المثال دون اتصال. لتشغيل التطبيق كاملًا استخدم بيئة تطوير معزولة. ثبّت حزمة تطوير ‎.NET بالإصدار 11.0.101 وNode.js بالإصدار 26.14.0 وشغّل Docker بحاويات لينكس. يعكس الدليل المضمّن في الملف نسخة الإصدار. يتوفّر [المثال الأحدث](https://ghaylstack.github.io/ghayl-flow/#case) على الموقع.
+
+شغّل Docker أولًا. قبل الترقية، احتفظ بنسخة احتياطية من البيانات الدائمة والمفاتيح وراجع [تعليمات ملكية قاعدة البيانات](deploy/docker/README.md).
 
 ### 2. افحص نسخة المصدر وشغّلها
 
@@ -103,7 +108,11 @@ if ($LASTEXITCODE) { throw "Preflight" }
 
 ## جودة الإصدار والتحقق
 
-[GitHub Actions](https://github.com/GhaylStack/ghayl-flow/actions) · [معايير القبول](docs/ACCEPTANCE.md) · [أدلة الاختبار](docs/TEST-EVIDENCE.md) · [قائمة الإصدار](RELEASE-CHECKLIST.md)
+اجتاز [إصدار المصدر 2026.12](https://github.com/GhaylStack/ghayl-flow/releases/tag/source-2026.12) سبعة فحوص معزولة، منها صلاحيات قاعدة البيانات والكتابة بعد الاستعادة. لم تشمل الفحوص تكاملات موقعك أو الأجهزة الميدانية أو بيئة الإنتاج.
+
+[اختبارات التطبيق](https://github.com/GhaylStack/ghayl-flow/actions/runs/49370322250) · [النشر والاستعادة](https://github.com/GhaylStack/ghayl-flow/actions/runs/49370322237)
+
+[GitHub Actions](https://github.com/GhaylStack/ghayl-flow/actions) · [معايير القبول](docs/ACCEPTANCE.md) · [سجل الاختبارات السابق](docs/TEST-EVIDENCE.md) · [قائمة الإصدار](RELEASE-CHECKLIST.md)
 
 استخدم بيانات تجريبية فقط. تحقق من متطلبات الإصدار قبل تشغيل التطبيق ببيانات فعلية.
 
@@ -121,7 +130,7 @@ if ($LASTEXITCODE) { throw "Preflight" }
 
 لبناء الدليل المحلي استخدم `npm ci --ignore-scripts` ثم `npm run docs:build`. افتح `site/index.html`.
 
-[دراسة المنافسين](docs/research/competitors.md) · [حالة التحقق](docs/TEST-EVIDENCE.md) · [GhaylStack 1.1.0](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b)
+[دراسة المنافسين](docs/research/competitors.md) · [سجل الاختبارات السابق](docs/TEST-EVIDENCE.md) · [GhaylStack 1.1.0](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b)
 
 [رخصة MIT](LICENSE) · [NOTICE](NOTICE) · [إشعارات الأطراف الأخرى](THIRD-PARTY-NOTICES.md)
 
