@@ -1,23 +1,12 @@
-import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/cn";
+import { cva } from "class-variance-authority";
 
 /**
- * Button — GhaylFlow unified design system.
- *
- * Variants (preserved + extended):
- *   • default     — solid primary brand fill with hover lift shadow.
- *   • signal      — maps to primary (was Console chartreuse; kept for admin call-site compat).
- *   • destructive — danger tone.
- *   • outline     — hairline border, transparent fill.
- *   • secondary   — filled secondary surface.
- *   • ghost       — text-only, hover surfaces the accent background.
- *   • link        — inline text link with underline.
- *   • soft        — primary-soft tinted background.
- *   • saffron     — saffron accent (warm second channel).
+ * Button — refined warm-paper variants. The default solid button reads
+ * as a stamp pressed into paper: solid brand fill, subtle top-edge
+ * highlight, hover dims to 90%. Outline is a hairline that warms on
+ * hover. No shimmer, no halo — the discipline IS the design.
  */
-const buttonVariants = cva(
+export const buttonVariants = cva(
   [
     "inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap",
     "rounded-md text-sm font-medium font-sans tracking-tight",
@@ -31,9 +20,6 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[var(--color-primary)] text-[var(--color-primary-foreground)] hover:brightness-[1.05] hover:shadow-[0_4px_18px_-6px_oklch(from_var(--color-primary)_l_c_h_/_0.45)]",
-        // `signal` kept for admin call-site compat — maps to primary.
-        signal:
           "bg-[var(--color-primary)] text-[var(--color-primary-foreground)] hover:brightness-[1.05] hover:shadow-[0_4px_18px_-6px_oklch(from_var(--color-primary)_l_c_h_/_0.45)]",
         destructive:
           "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)] hover:brightness-[1.05]",
@@ -67,28 +53,3 @@ const buttonVariants = cva(
     },
   },
 );
-
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
-}
-
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return (
-      <Comp
-        data-slot="button"
-        data-variant={variant ?? "default"}
-        data-size={size ?? "default"}
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
-    );
-  },
-);
-Button.displayName = "Button";
-
-export { buttonVariants };
