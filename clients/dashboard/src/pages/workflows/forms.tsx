@@ -41,7 +41,19 @@ function Preview({ unit, steps }: { unit: string; steps: Step[] }) {
   const body = JSON.stringify({ unitId: unit, amount: Number(amount), currency, rules: steps.map(step => step.when ?? null) });
   const preview = useMutation({ mutationFn: (payload: string) =>
     apiFetch<number[]>("/api/v1/workflows/flow/preview", { method: "POST", body: payload }) });
-  const current = preview.variables === body;
+  const validSample = !!unit && /^[A-Z]{3}$/.test(currency) &&
+    /^[0-9]{1,12}([.][0-9]{1,3})?$/.test(amount) && Number(amount) > 0;
+  const current = validSample && preview.variables === body;
+  // Only explain omissions in the server's response for this exact simulation.
+  function reason(rule: Step["when"]) {
+    if (!rule) return null;
+    if (rule.currency !== currency) return <>{t("ruleCurrency")} <bdi>{rule.currency}</bdi></>;
+    if (rule.minimum != null && Number(amount) < rule.minimum)
+      return <>{t("ruleMinimum")} <bdi dir="ltr">{rule.minimum} {currency}</bdi></>;
+    if (rule.below != null && Number(amount) >= rule.below)
+      return <>{t("ruleBelow")} <bdi dir="ltr">{rule.below} {currency}</bdi></>;
+    return null;
+  }
   const preventSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") e.preventDefault();
   };
@@ -52,14 +64,20 @@ function Preview({ unit, steps }: { unit: string; steps: Step[] }) {
       <label>{t("sampleAmount")}<Input onKeyDown={preventSubmit} dir="ltr" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} /></label>
       <label>{t("sampleCurrency")}<Input onKeyDown={preventSubmit} dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></label>
     </div>
-    <Button type="button" variant="outline" disabled={!unit || preview.isPending || !/^[A-Z]{3}$/.test(currency) ||
-      !/^[0-9]{1,12}([.][0-9]{1,3})?$/.test(amount) || Number(amount) <= 0}
+    <Button type="button" variant="outline" disabled={!validSample || preview.isPending}
       onClick={() => preview.mutate(body)}>{t("previewRoute")}</Button>
     {current && preview.error && <ErrorBand message={t("invalidRule")} />}
-    {current && preview.data && <div role="status"><ol className="list-decimal ps-5">
-      {steps.map((step, index) => <li key={index}><bdi>{(i18n.language.startsWith("ar") && step.arabicName) || step.name || t("step")}</bdi>
-        {" · "}{t(preview.data!.includes(index) ? "included" : "skipped")}</li>)}
-    </ol></div>}
+    <div role="status" aria-atomic="true">
+      {current && preview.data && <ol className="list-decimal ps-5">
+        {steps.map((step, index) => {
+          const included = preview.data!.includes(index);
+          const explanation = !included && reason(step.when);
+          return <li key={index}><bdi>{(i18n.language.startsWith("ar") && step.arabicName) || step.name || t("step")}</bdi>
+            {" · "}{t(included ? "included" : "skipped")}
+            {explanation && <p className="text-sm">{explanation}</p>}</li>;
+        })}
+      </ol>}
+    </div>
   </fieldset>;
 }
 

@@ -68,8 +68,39 @@ test("purchase preview uses the unsaved limits and clears old results when the s
   const simulate = page.getByRole("button", { name: "Preview route" });
   await simulate.click();
   await expect(page.getByText("Finance · Skipped")).toBeVisible();
+  await expect(page.locator("fieldset [role=status]")).toContainText("below the minimum of 50 OMR");
+  await page.getByLabel("Sample amount").fill("12.7500");
+  await expect(simulate).toBeDisabled();
+  await expect(page.locator("fieldset [role=status]")).toBeEmpty();
   await page.getByLabel("Sample amount").fill("50");
   await expect(page.getByText("Finance · Skipped")).toHaveCount(0);
   await simulate.click();
   await expect(page.getByText("Finance · Required")).toBeVisible();
+  await expect(page.locator("fieldset [role=status]")).not.toContainText("minimum");
+});
+
+test("Arabic preview explains exclusive thresholds and currency only for a server skip", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const when = { currency: "OMR", minimum: 5, below: 12.75 };
+  await mockJsonResponse(page, "**/api/v1/workflows/definitions", [{ ...path,
+    steps: [...path.steps, { ...path.steps[0], name: "Finance", when }] }]);
+  await page.route("**/api/v1/workflows/flow/preview", async route => {
+    const data = route.request().postDataJSON();
+    expect(data.rules).toEqual([null, when]);
+    await route.fulfill({ json: data.currency === "EUR" ? [0, 1] : [0] });
+  });
+  await page.goto("/workflows/definitions?culture=ar-OM");
+  await page.getByRole("button", { name: "إصدار جديد" }).click();
+  const button = page.getByRole("button", { name: "معاينة المسار" });
+  const status = page.locator("fieldset [role=status]");
+  await button.press("Enter");
+  await expect(status).toContainText("مبلغًا أقل من 12.75 OMR");
+  await page.getByLabel("عملة للتجربة").fill("USD");
+  await expect(status).toBeEmpty();
+  await button.press("Enter");
+  await expect(status).toContainText("عملة OMR");
+  await page.getByLabel("عملة للتجربة").fill("EUR");
+  await button.press("Enter");
+  await expect(status).toContainText("Finance");
+  await expect(status).not.toContainText("عملة OMR");
 });
