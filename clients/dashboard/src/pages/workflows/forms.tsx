@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { listRoles } from "@/api/identity";
+import { apiFetch } from "@/lib/api-client";
 import type { Definition, Step } from "@/api/workflows";
 import { useWorkflow } from "./hooks";
 import { UserPicker } from "@/components/identity/user-picker";
@@ -33,20 +34,52 @@ function Target({ step, update }: { step: Step; update: (s: Step) => void }) {
   if (step.assigneeKind === "Unit") return <UnitChoice value={step.targetId} change={change} />;
   return <><Choice label={t("Role")} options={roles.data ?? []} value={step.targetId} change={change} />{roles.error && <ErrorBand message={describe(roles.error)} />}</>;
 }
+function Preview({ unit, steps }: { unit: string; steps: Step[] }) {
+  const { t, i18n } = useTranslation("workflows");
+  const [amount, setAmount] = useState("12.750");
+  const [currency, setCurrency] = useState("OMR");
+  const body = JSON.stringify({ unitId: unit, amount: Number(amount), currency, rules: steps.map(step => step.when ?? null) });
+  const preview = useMutation({ mutationFn: (payload: string) =>
+    apiFetch<number[]>("/api/v1/workflows/flow/preview", { method: "POST", body: payload }) });
+  const current = preview.variables === body;
+  return <fieldset className="space-y-2 rounded-md border p-3" onKeyDown={e => {
+    if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
+  }}>
+    <legend>{t("simulation")}</legend>
+    <p className="text-sm text-muted-foreground">{t("sampleHint")}</p>
+    <div className="grid gap-2 sm:grid-cols-2">
+      <label>{t("sampleAmount")}<Input dir="ltr" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} /></label>
+      <label>{t("sampleCurrency")}<Input dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></label>
+    </div>
+    <Button type="button" variant="outline" disabled={!unit || preview.isPending || !/^[A-Z]{3}$/.test(currency) ||
+      !/^[0-9]{1,12}([.][0-9]{1,3})?$/.test(amount) || Number(amount) <= 0}
+      onClick={() => preview.mutate(body)}>{t("previewRoute")}</Button>
+    {current && preview.error && <ErrorBand message={t("invalidRule")} />}
+    {current && preview.data && <div role="status"><ol className="list-decimal ps-5">
+      {steps.map((step, index) => <li key={index}><bdi>{(i18n.language.startsWith("ar") && step.arabicName) || step.name || t("step")}</bdi>
+        {" · "}{t(preview.data!.includes(index) ? "included" : "skipped")}</li>)}
+    </ol></div>}
+  </fieldset>;
+}
+
 const blank = (): Step => ({ name: "", assigneeKind: "User", targetId: "" });
 export function PathEditor({ initial, close }: { initial?: Definition; close: () => void }) {
   const { t } = useTranslation("workflows");
   const [steps, setSteps] = useState(() => initial?.steps ?? [blank()]);
   const [unit, setUnit] = useState(initial?.unitId ?? "");
+  const conditional = steps.some(step => step.when);
+  const invalid = steps.some((step, index) => step.when && (!index ||
+    (!step.when.minimum && !step.when.below) ||
+    (step.when.minimum != null && step.when.below != null && step.when.minimum >= step.when.below)));
   const write = useWorkflowWrite();
   return <EntityListCard className="p-4"><form className="space-y-4" onSubmit={e => {
     e.preventDefault(); const form = new FormData(e.currentTarget);
     write.mutate({ path: "definitions", body: { name: form.get("name"), familyId: initial?.familyId ?? null,
-      unitId: unit, preventSelfApproval: form.has("self"), steps } }, { onSuccess: close });
+      unitId: unit, preventSelfApproval: conditional || form.has("self"), steps } }, { onSuccess: close });
   }}>
     <Field id="workflow-path-name" label={t("name")}><Input id="workflow-path-name" name="name" required maxLength={160} defaultValue={initial?.name} /></Field>
     {!initial && <UnitChoice value={unit} change={setUnit} />}
-    <label className="flex items-center gap-2"><input type="checkbox" name="self" defaultChecked={initial?.preventSelfApproval ?? true} />{t("self")}</label>
+    <label className="flex items-center gap-2"><input type="checkbox" name="self" key={String(conditional)} disabled={conditional} defaultChecked={conditional || (initial?.preventSelfApproval ?? true)} />{t("self")}</label>
     {steps.map((step, index) => {
       const update = (s: Step) => setSteps(ss => ss.map((old, i) => i === index ? s : old));
       return <fieldset key={index} className="space-y-2 rounded-md border p-3"><legend>{t("step")} {index+1}</legend>
@@ -56,17 +89,31 @@ export function PathEditor({ initial, close }: { initial?: Definition; close: ()
           change={k => update({ ...step, assigneeKind: k as Step["assigneeKind"], coReviewerId: null, targetId: "" })} />
         <label className="block">{t("zone")}<Input dir="ltr" maxLength={100} placeholder="Asia/Muscat" value={step.timeZone ?? ""}
           onChange={e => update({ ...step, timeZone: e.target.value || null })} /></label>
+        {index > 0 && <label className="flex items-center gap-2">
+          <input type="checkbox" checked={!!step.when} onChange={e => update({ ...step,
+            when: e.target.checked ? { currency: "OMR", minimum: 50 } : null })} />{t("conditional")}
+        </label>}
+        {step.when && <div className="grid gap-2 sm:grid-cols-3">
+          <label>{t("productCurrency")}<Input required dir="ltr" maxLength={3} pattern="[A-Z]{3}" value={step.when.currency}
+            onChange={e => update({ ...step, when: { ...step.when!, currency: e.target.value.toUpperCase() } })} /></label>
+          {(["minimum", "below"] as const).map(field => <label key={field}>{t(field)}
+            <Input dir="ltr" type="number" min="0.001" max="999999999999.999" step="0.001" value={step.when![field] ?? ""}
+              onChange={e => update({ ...step, when: { ...step.when!, [field]: e.target.value ? Number(e.target.value) : null } })} />
+          </label>)}
+        </div>}
         <Target step={step} update={update} />
         {step.assigneeKind === "User" && <fieldset><legend>{t("secondReviewer")}</legend>
           <UserPicker placeholder={t("secondReviewer")} value={step.coReviewerId ?? null} onChange={id => update({ ...step, coReviewerId: id })} /></fieldset>}
         <fieldset><legend>{t("supervisor")}</legend>
           <UserPicker placeholder={t("supervisor")} value={step.escalationId ?? null} onChange={id => update({ ...step, escalationId: id })} /></fieldset>
-        {steps.length > 1 && <Button type="button" variant="outline" onClick={() => setSteps(ss => ss.filter((_, i) => i !== index))}>{t("remove")}</Button>}
+        {steps.length > 1 && <Button disabled={index === 0 && !!steps[1].when} type="button" variant="outline" onClick={() => setSteps(ss => ss.filter((_, i) => i !== index))}>{t("remove")}</Button>}
       </fieldset>;
     })}
     <Button type="button" variant="outline" onClick={() => setSteps(ss => [...ss, blank()])}>{t("addStep")}</Button>
     {write.error && <ErrorBand message={describe(write.error)} />}
-    <div className="flex gap-2"><Button disabled={write.isPending || steps.some(s => !s.targetId)}>{t("save")}</Button><Button type="button" variant="ghost" onClick={close}>{t("close")}</Button></div>
+    {conditional && <Preview unit={unit} steps={steps} />}
+    {invalid && <p role="alert">{t("invalidRule")}</p>}
+    <div className="flex gap-2"><Button disabled={write.isPending || invalid || steps.some(s => !s.targetId)}>{t("save")}</Button><Button type="button" variant="ghost" onClick={close}>{t("close")}</Button></div>
   </form></EntityListCard>;
 }
 export function GrantForm({ close }: { close: () => void }) {

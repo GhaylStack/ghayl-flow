@@ -51,3 +51,25 @@ test("revoked delegations retain their dates and identities", async ({ page }) =
   await expect(page.getByRole("heading", { name: /Revoked/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Revoke", exact: true })).toHaveCount(0);
 });
+
+test("purchase preview uses the unsaved limits and clears old results when the sample changes", async ({ page }) => {
+  await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
+  await page.route("**/api/v1/workflows/flow/preview", async route => {
+    const body = route.request().postDataJSON();
+    expect(body.unitId).toBe(id);
+    expect(body.rules).toEqual([null, { currency: "OMR", minimum: 50 }]);
+    await route.fulfill({ json: body.amount >= 50 ? [0, 1] : [0] });
+  });
+  await page.goto("/workflows/definitions?culture=en-US");
+  await page.getByRole("button", { name: "New version" }).click();
+  await page.getByRole("button", { name: "Add step" }).click();
+  await page.getByLabel("Step name", { exact: true }).last().fill("Finance");
+  await page.getByLabel("Require this step only for matching purchases").check();
+  const simulate = page.getByRole("button", { name: "Preview route" });
+  await simulate.click();
+  await expect(page.getByText("Finance · Skipped")).toBeVisible();
+  await page.getByLabel("Sample amount").fill("50");
+  await expect(page.getByText("Finance · Skipped")).toHaveCount(0);
+  await simulate.click();
+  await expect(page.getByText("Finance · Required")).toBeVisible();
+});

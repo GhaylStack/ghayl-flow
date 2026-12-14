@@ -6,11 +6,12 @@ using GhaylFlow.Modules.Workflows.Data;
 using GhaylFlow.Modules.Workflows.Domain;
 using GhaylFlow.Modules.Workflows.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace GhaylFlow.Modules.Workflows.Features;
 
 public sealed class WorkflowWriter(WorkflowsDbContext db, WorkflowAccess access, TimeProvider clock,
-    IOutboxWriter outbox)
+    IOutboxWriter outbox, IConfiguration configuration)
 {
     internal WorkflowsDbContext Db => db;
     internal WorkflowAccess Access => access;
@@ -48,6 +49,10 @@ public sealed class WorkflowWriter(WorkflowsDbContext db, WorkflowAccess access,
 
     internal async Task NotifyAsync(WorkflowRequest request, WorkflowDefinition version, string action, CancellationToken ct)
     {
+        if (request.SourceType == "GhaylFlow" && action is "Approve" or "Reject" &&
+            FlowCallback.Read(configuration)?.Create(access.Tenant, request.UnitId, request.Id,
+                request.Revision, request.Status, Now.UtcDateTime) is { } completed)
+            await outbox.AddAsync(completed, ct).ConfigureAwait(false);
         var recipients = new HashSet<Guid>();
         if (action != "Escalate") recipients.Add(request.RequesterId);
         if (request.Status == "Pending")

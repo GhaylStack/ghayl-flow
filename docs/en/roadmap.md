@@ -10,8 +10,6 @@ Request a purchase of OMR 12.750. Confirm a reviewer must explain a rejection an
 
 Rehearse concurrent claims, two-person approvals, revoked delegations and repeat deadline delivery against the Windows candidate. Measure large group queues and check accessibility with assistive technology.
 
-## P2 · Further evaluation
+## P2 · Conditional review and delivery
 
-Add conditional routing once branch selection and retries are deterministic.
-
-[Competitor evidence and rationale in English](../research/competitors.md) · [Known limitations](known-limitations.md)
+Test amount and currency rules before saving. The optional signed connection requires an operator and a compatible receiver.

@@ -17,7 +17,10 @@ import { useWorkflow, useWorkflowWrite } from "./hooks";
 
 function StepLabel({ step }: { step: Definition["steps"][number] }) {
   const { t, i18n } = useTranslation("workflows");
-  return <><bdi>{i18n.language.startsWith("ar") && step.arabicName || step.name}</bdi> · {t(step.coReviewerId ? "both" : "first")}</>;
+  return <><bdi>{i18n.language.startsWith("ar") && step.arabicName || step.name}</bdi> · {t(step.coReviewerId ? "both" : "first")}
+    {step.when && <> · <bdi dir="ltr">{step.when.currency}
+      {step.when.minimum != null && " ≥ " + step.when.minimum}
+      {step.when.below != null && " < " + step.when.below}</bdi></>}</>;
 }
 
 function Paths() {
@@ -46,7 +49,7 @@ function NewRequest({ close }: { close: () => void }) {
     e.preventDefault();
     write.mutate({ path: "requests", body: { versionId: version, subject: new FormData(e.currentTarget).get("subject") } },
       { onSuccess: id => navigate("/workflows/requests/"+id) });
-  }}><Choice label={t("definitions")} value={version} change={setVersion} options={(defs.data ?? []).filter(d => d.active)} />
+  }}><Choice label={t("definitions")} value={version} change={setVersion} options={(defs.data ?? []).filter(d => d.active && !d.steps.some(s => s.when))} />
     <Field id="workflow-subject" label={t("subject")}><Input id="workflow-subject" name="subject" maxLength={240} required /></Field>
     {(write.error || defs.error) && <ErrorBand message={describe(write.error || defs.error)} />}
     <Button disabled={!version || write.isPending}>{t("create")}</Button> <Button type="button" variant="ghost" onClick={close}>{t("close")}</Button>
@@ -110,14 +113,20 @@ function RequestDetails({ id }: { id: string }) {
   const [comment, setComment] = useState("");
   if (details.error) return <ErrorBand message={describe(details.error)} />;
   if (!details.data) return <p>{t("loading")}</p>;
-  const { request: r, definition: d, history, attachments, canEdit, canDecide } = details.data;
+  const { request: r, definition: d, history, attachments, canEdit, canDecide, route, callback } = details.data;
   const editable = canEdit && (r.status === "Draft" || r.status === "Returned");
   const step = d.steps[r.step];
   const actions: Action[] = [...(editable && !(r.sourceType === "GhaylFlow" && r.status === "Returned") ? ["Submit" as const] : []), ...(canDecide ? ["Approve","Return","Reject"] as const : []),
     ...(editable || (canEdit && r.status === "Pending") ? ["Cancel" as const] : [])];
   return <><EntityListCard className="space-y-2 break-words p-4"><h2 className="text-lg font-semibold">{r.subject}</h2>
     <p>{t(r.status)} · {d.name} · {t("version")} {d.version}</p>
-    <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i} aria-current={i === r.step && r.status === "Pending" ? "step" : undefined}><StepLabel step={s} /></li>)}</ol>
+    <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i} aria-current={i === r.step && r.status === "Pending" ? "step" : undefined}><StepLabel step={s} />
+      {route && !route.includes(i) && <span> · {t("skipped")}</span>}</li>)}</ol>
+    {callback && <div role="status" className="space-y-1 rounded-md border p-3">
+      <p>{t("delivery")} · {t(callback.state)} · {t("failures")} {callback.failures}</p>
+      {callback.nextRetryAt && <p>{t("nextRetry")} <bdi>{formatDateTimeMono(callback.nextRetryAt)}</bdi></p>}
+      <Button type="button" variant="outline" disabled={details.isFetching} onClick={() => void details.refetch()}>{t("refreshDelivery")}</Button>
+    </div>}
     {r.sourceType === "GhaylFlow" ? <FlowDetails id={id} canRevise={canEdit && r.status === "Returned"} timeZone={step?.timeZone}
       notices={history.filter(h => h.step === r.step && h.revision > (history.findLast(e => e.action === "Queue")?.revision ?? 0)).map(h => h.action)}
       canNotify={canEdit && r.status === "Pending"} revision={r.revision} escalation={!!step?.escalationId} /> : r.sourceType && <p>{t("source")} · <bdi>{r.sourceType} / {r.sourceId}</bdi></p>}

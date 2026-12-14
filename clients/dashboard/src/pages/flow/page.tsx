@@ -35,8 +35,8 @@ function Workspace({ requesterId }: { requesterId: string }) {
     <Button onClick={() => { void rows.refetch(); void paths.refetch(); }}>{t("productRetry")}</Button></div>;
   if (!rows.data || !paths.data) return <p role="status">{t("loading")}</p>;
   const choices = paths.data.filter(path => path.active && path.preventSelfApproval &&
-    !path.steps.some(s => s.escalationId === requesterId || (s.assigneeKind === "User" &&
-      (s.targetId === requesterId || s.coReviewerId === requesterId))));
+    !path.steps.some(s => !s.when && (s.escalationId === requesterId || (s.assigneeKind === "User" &&
+      (s.targetId === requesterId || s.coReviewerId === requesterId)))));
   const filtered = rows.data.filter(row => [row.request.subject, row.id, row.currency, row.amount, row.due]
     .join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="space-y-5">

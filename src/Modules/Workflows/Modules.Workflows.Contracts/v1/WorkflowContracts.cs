@@ -5,8 +5,12 @@ namespace GhaylFlow.Modules.Workflows.Contracts.v1;
 public sealed record WorkflowUnitDto(Guid Id, string Name, string? ArabicName);
 public sealed record ListWorkflowUnitsQuery(string Permission) : IQuery<IReadOnlyList<WorkflowUnitDto>>;
 
+public sealed record PurchaseRule(string Currency, decimal? Minimum = null, decimal? Below = null);
+public sealed record PreviewRouteCommand(Guid UnitId, decimal Amount, string Currency, IReadOnlyList<PurchaseRule?> Rules)
+    : ICommand<int[]>;
+public sealed record CallbackStatusDto(string State, int Failures, DateTime? NextRetryAt);
 public sealed record ApprovalStep(string Name, string AssigneeKind, Guid TargetId,
-    string? ArabicName = null, Guid? CoReviewerId = null, Guid? EscalationId = null, string? TimeZone = null)
+    string? ArabicName = null, Guid? CoReviewerId = null, Guid? EscalationId = null, string? TimeZone = null, PurchaseRule? When = null)
 {
     // Hydrated only from the server-owned version, never accepted or published over HTTP.
     [System.Text.Json.Serialization.JsonIgnore]
@@ -20,7 +24,8 @@ public sealed record WorkflowRequestDto(Guid Id, Guid VersionId, Guid UnitId, Gu
 public sealed record WorkflowDecisionDto(int Revision, string Action, string Status, int Step, Guid ActorId,
     Guid? GrantorId, Guid? DelegationId, string? Comment, DateTimeOffset At, string? PriorPurchase = null);
 public sealed record WorkflowDetailsDto(WorkflowRequestDto Request, DefinitionVersionDto Definition,
-    IReadOnlyList<WorkflowDecisionDto> History, IReadOnlyList<Guid> Attachments, bool CanDecide, bool CanEdit);
+    IReadOnlyList<WorkflowDecisionDto> History, IReadOnlyList<Guid> Attachments, bool CanDecide, bool CanEdit,
+    IReadOnlyList<int>? Route = null, CallbackStatusDto? Callback = null);
 public sealed record WorkflowDelegationDto(Guid Id, Guid UnitId, Guid GrantorId, Guid DelegateId, string Permission,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, DateTimeOffset? RevokedAt);
 

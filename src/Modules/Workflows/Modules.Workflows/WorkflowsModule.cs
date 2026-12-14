@@ -1,4 +1,6 @@
 using Hangfire;
+using GhaylFlow.Modules.Workflows.Features.v1.PreviewRoute;
+using GhaylFlow.Framework.Eventing;
 using GhaylFlow.Modules.Workflows.Contracts.Events;
 using Asp.Versioning;
 using GhaylFlow.Framework.Persistence;
@@ -43,6 +45,8 @@ public sealed class WorkflowsModule : IModule
         builder.Services.AddScoped<IFileAccessPolicy, WorkflowFilePolicy>();
         builder.Services.AddHeroDbContext<WorkflowsDbContext>();
         builder.Services.AddScoped<IDbInitializer, WorkflowsDbInitializer>();
+        _ = FlowCallback.Read(builder.Configuration);
+        builder.Services.AddIntegrationEventHandlers(typeof(WorkflowsModule).Assembly);
         builder.Services.AddScoped<WorkflowAccess>();
         builder.Services.AddScoped<WorkflowWriter>();
         builder.Services.AddScoped<WorkflowNotificationPolicy>();
@@ -76,6 +80,7 @@ public sealed class WorkflowsModule : IModule
         group.MapListWorkflowUnitsEndpoint();
         group.MapGetWorkflowRequestEndpoint();
         group.MapListWorkflowDelegationsEndpoint();
+        group.MapPreviewRouteEndpoint();
         group.MapCreatePurchaseEndpoint();
         group.MapListPurchasesEndpoint();
     }

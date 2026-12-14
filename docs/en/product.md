@@ -34,4 +34,12 @@ Set the stage’s IANA time zone, for example `Asia/Muscat`. When Hangfire is av
 
 Check the Hangfire recurring job `flow-deadlines` and the persisted history after a restart. A missing recipient delays another attempt for 15 minutes. A reminder to a group claimant requires a valid lease and current assignment or delegation. The delivery handler rechecks authorization, stage and closure before inserting an alert. If a notice is obsolete, the journal still records the threshold. A journal entry does not confirm external delivery. Check the task list directly, especially when an unclaimed group has no individual reminder recipient.
 
+## Conditional purchase review
+
+Open **Definitions** with management access in the unit and create a new version. Keep the first reviewer mandatory. Add Finance as a later step, select **Require this step only for matching purchases**, set OMR and enter 50 as the minimum. **Preview route** shows a purchase of 49.999 skipping Finance and 50 including Finance. Changing the sample or a rule clears the previous preview. Preview checks branching only. Saving still checks staffing and permission.
+
+Each rule matches its currency exactly. The minimum is inclusive and the optional upper limit is exclusive. If several rules match, every matching step runs in the saved order. A different currency skips the conditional step, so configure any required fallback as unconditional. Conditional paths require separate reviewers and are restricted to purchase requests. A corrected purchase follows the same version with the new amount and currency on resubmission. History retains the original step numbers.
+
+For a connected unit, open an approved or rejected purchase and refresh **Outcome delivery**. A retry shows the failure count and next attempt. A verified receipt confirms a signed response. If delivery stops, ask the operator to reconcile the request ID at the receiver before considering recovery. Never resubmit the purchase to retry a notification.
+
 [Deployment](deployment.md) · [Limits](known-limitations.md) · [Competitor research](../research/competitors.md)

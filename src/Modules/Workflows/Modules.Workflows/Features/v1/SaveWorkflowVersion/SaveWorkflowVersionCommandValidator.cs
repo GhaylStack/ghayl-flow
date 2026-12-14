@@ -9,9 +9,12 @@ public sealed class SaveWorkflowVersionCommandValidator : AbstractValidator<Save
     {
         RuleFor(x => x.UnitId).NotEmpty();
         RuleFor(x => x.Name).NotEmpty().MaximumLength(160).Must(value => value?.Contains('\0', StringComparison.Ordinal) != true);
-        RuleFor(x => x.Steps).NotEmpty().Must(s => s is { Count: <= 64 });
+        RuleFor(x => x.Steps).NotEmpty().Must(s => s is { Count: > 0 and <= 64 } && s[0]?.When is null);
+        RuleFor(x => x.PreventSelfApproval).Equal(true)
+            .When(x => x.Steps?.Any(s => s?.When is not null) == true);
         RuleForEach(x => x.Steps).NotNull().ChildRules(step =>
         {
+            step.RuleFor(x => x.When).Must(PurchaseRouting.IsValid);
             step.RuleFor(x => x.Name).NotEmpty().MaximumLength(160).Must(value => value?.Contains('\0', StringComparison.Ordinal) != true);
             step.RuleFor(x => x.AssigneeKind).Must(k => k is "User" or "Unit" or "Role");
             step.RuleFor(x => x.TargetId).NotEmpty();

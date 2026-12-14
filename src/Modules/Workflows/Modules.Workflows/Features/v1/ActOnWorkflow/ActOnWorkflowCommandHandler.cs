@@ -20,6 +20,13 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
             var path = WorkflowProjection.Definition(version);
             var step = path.Steps[request.Step];
             int priorStep = request.Step;
+            int[]? route = null;
+            if (request.SourceType == "GhaylFlow" && path.Steps.Any(s => s.When is not null))
+            {
+                var values = await db.Purchases.AsNoTracking().SingleAsync(p => p.RequestId == request.Id, cancellationToken)
+                    .ConfigureAwait(false);
+                route = PurchaseRouting.Select(path.Steps, values.Amount, values.Currency);
+            }
             if (command.Action == "Revise")
             {
                 if (command.DelegationId.HasValue || !await writer.Access.OwnerAsync(request, cancellationToken).ConfigureAwait(false))
@@ -69,7 +76,8 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                     if (request.Status == "Returned" && request.SourceType == "GhaylFlow") throw WorkflowWriter.Conflict();
                     if (request.SourceType == "GhaylFlow")
                     {
-                        await writer.Access.RequireStaffAsync(path, request.RequesterId, cancellationToken).ConfigureAwait(false);
+                        var required = route is null ? path : path with { Steps = route.Select(i => path.Steps[i]).ToArray() };
+                        await writer.Access.RequireStaffAsync(required, request.RequesterId, cancellationToken).ConfigureAwait(false);
                     }
                     request.Step = 0;
                     writer.Record(request, "Submit", "Submitted", command.Comment);
@@ -114,15 +122,16 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 }
                 else
                 {
+                    int next = route is null ? request.Step + 1 : route.FirstOrDefault(i => i > request.Step, path.Steps.Count);
                     string status = command.Action switch
                     {
-                        "Approve" => request.Step + 1 == path.Steps.Count ? "Approved" : "Pending",
+                        "Approve" => next == path.Steps.Count ? "Approved" : "Pending",
                         "Return" => "Returned",
                         "Reject" => "Rejected",
                         _ => throw WorkflowWriter.Conflict()
                     };
                     writer.Record(request, command.Action, status, command.Comment, authority);
-                    if (status == "Pending") request.Step++;
+                    if (status == "Pending") request.Step = next;
                     request.FirstActor = request.FirstApproval = request.ClaimedBy = null;
                     request.ClaimUntil = null;
                 }

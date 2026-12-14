@@ -19,6 +19,8 @@ public sealed class CreateWorkflowRequestCommandHandler(WorkflowWriter writer) :
             var path = await db.Definitions.SingleOrDefaultAsync(d => d.Id == command.VersionId && d.Active, cancellationToken)
                 .ConfigureAwait(false) ?? throw WorkflowWriter.Missing();
             await writer.Access.RequireAsync(path.UnitId, P.Request, cancellationToken).ConfigureAwait(false);
+            if (WorkflowProjection.Definition(path).Steps.Any(step => step.When is not null))
+                throw WorkflowWriter.Conflict();
             var request = new WorkflowRequest
             {
                 TenantId = writer.Access.Tenant, UnitId = path.UnitId, VersionId = path.Id, RequesterId = writer.Access.Actor,
