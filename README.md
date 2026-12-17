@@ -7,9 +7,9 @@ Follow a purchase from draft to decision. See the current step, its deadline and
 
 <p align="center">
   <a href="https://ghaylstack.github.io/ghayl-flow/index.en.html#case"><strong>Try the scenario →</strong></a> ·
-  <a href="https://github.com/GhaylStack/ghayl-flow/releases/download/source-2026.12/ghayl-flow-2026.12-source.zip"><strong>Download source ZIP</strong></a> ·
+  <a href="https://github.com/GhaylStack/ghayl-flow/archive/refs/tags/v1.0.0.zip"><strong>Source ZIP · v1.0.0</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-flow/index.en.html#start"><strong>Run locally →</strong></a>
-  · <a href="https://github.com/GhaylStack/ghayl-flow/releases/download/source-2026.12/ghayl-flow-2026.12-source.zip.sha256">SHA-256</a>
+  · <a href="CHANGELOG.md">Release history</a>
 </p>
 
 <p align="center">
