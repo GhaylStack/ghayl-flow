@@ -20,4 +20,4 @@ The product record and workflow request share a transaction and a tenant-scoped 
 
 The API and DbMigrator share module registration. Apply migrations through DbMigrator. Use Contracts for cross-module references.
 
-[GitHub](https://github.com/GhaylStack/ghayl-flow/tree/preview/src/Modules/Workflows) · [Development](development.md)
+[GitHub](https://github.com/GhaylStack/ghayl-flow/tree/main/src/Modules/Workflows) · [Development](development.md)
